@@ -41,6 +41,7 @@ export class Game {
   private lastButton = false
   private joyCon?: MotionController
   private orientationBase?: { beta: number; gamma: number }
+  private calibration = { beta: 0, gamma: 0, samples: 0 }
   private hidButtonDown = false
   private lastGyroPoint = 0
   private gamepadId = -1
@@ -152,8 +153,9 @@ export class Game {
   private async connect() {
     if (this.joyCon) {
       this.orientationBase = undefined
+      this.calibration = { beta: 0, gamma: 0, samples: 0 }
       this.hidButtonDown = false
-      this.ui.status.textContent = '請保持手把正向，正在重新校準…'
+      this.ui.status.textContent = '請保持手把不動約半秒，正在重新校準…'
       return
     }
     if (!('hid' in navigator)) {
@@ -177,10 +179,11 @@ export class Game {
       await joyCon.enableIMUMode()
       this.joyCon = joyCon
       this.orientationBase = undefined
+      this.calibration = { beta: 0, gamma: 0, samples: 0 }
       joyCon.addEventListener('hidinput', ((event: CustomEvent<CompleteJoyConDataPacket>) => {
         this.readJoyCon(event.detail)
       }) as EventListener)
-      this.ui.status.textContent = 'Joy-Con 已連線，請保持手把不動校準'
+      this.ui.status.textContent = 'Joy-Con 已連線，請保持手把不動約半秒校準'
       this.ui.statusDot.classList.add('connected')
       this.ui.connectButton.innerHTML = '重新校準陀螺儀 <span>↻</span>'
     } catch (error) {
@@ -195,19 +198,34 @@ export class Game {
     const beta = Number(orientation?.beta), gamma = Number(orientation?.gamma)
     if (!Number.isFinite(beta) || !Number.isFinite(gamma)) return
     if (!this.orientationBase) {
-      this.orientationBase = { beta, gamma }
+      this.calibration.beta += beta
+      this.calibration.gamma += gamma
+      this.calibration.samples++
+      if (this.calibration.samples < 30) return
+      this.orientationBase = {
+        beta: this.calibration.beta / this.calibration.samples,
+        gamma: this.calibration.gamma / this.calibration.samples,
+      }
       this.hidButtonDown = false
-      this.ui.status.textContent = '陀螺儀就緒：傾斜瞄準，按住按鈕揮刀'
+      this.ui.status.textContent = '校準完成：傾斜瞄準，按住按鈕揮刀'
       return
     }
     const wrap = (value: number) => ((value + 180) % 360 + 360) % 360 - 180
-    const deltaX = Math.max(-1, Math.min(1, wrap(beta - this.orientationBase.beta) / 38))
-    const deltaY = Math.max(-1, Math.min(1, wrap(gamma - this.orientationBase.gamma) / 38))
+    const mapAngle = (angle: number) => {
+      const deadZone = 1.5
+      const range = 80
+      const magnitude = Math.abs(angle)
+      if (magnitude <= deadZone) return 0
+      const amount = Math.min(1, (magnitude - deadZone) / (range - deadZone))
+      return Math.sign(angle) * amount ** 1.15
+    }
+    const deltaX = mapAngle(wrap(beta - this.orientationBase.beta))
+    const deltaY = mapAngle(wrap(gamma - this.orientationBase.gamma))
     const old = { ...this.cursor }
     const targetX = this.width / 2 + deltaX * this.width * 0.48
     const targetY = this.height / 2 + deltaY * this.height * 0.48
-    this.cursor.x += (targetX - this.cursor.x) * 0.38
-    this.cursor.y += (targetY - this.cursor.y) * 0.38
+    this.cursor.x += (targetX - this.cursor.x) * 0.22
+    this.cursor.y += (targetY - this.cursor.y) * 0.22
     this.moveCrosshair()
 
     const buttons = report.buttonStatus
