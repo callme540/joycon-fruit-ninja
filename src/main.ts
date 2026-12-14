@@ -14,7 +14,7 @@ app.innerHTML = `
     <section class="intro">
       <div class="eyebrow"><span>01</span> JOY-CON EDITION</div>
       <h1>刀起，<span>果落。</span></h1>
-      <p>準備好你的 Joy-Con，搖桿瞄準、按鍵揮刀，切開好手氣。</p>
+      <p>傾斜 Joy-Con 瞄準，按住手把按鈕揮刀，切開好手氣。</p>
     </section>
 
     <section class="game-layout" aria-label="遊戲區">
@@ -37,7 +37,7 @@ app.innerHTML = `
               <div class="overlay-icon" id="overlayIcon">🍉</div>
               <div class="overlay-kicker" id="overlayKicker">READY, NINJA?</div>
               <h2 id="overlayTitle">水果時間！</h2>
-              <p id="overlayText">使用 Joy-Con 按鍵、滑鼠或觸控，開始你的切水果挑戰。</p>
+              <p id="overlayText">用 Joy-Con 陀螺儀移動刀刃，按住按鈕揮動；也可用滑鼠或觸控。</p>
               <button class="start-button" id="start"><span>開始遊戲</span><b>→</b></button>
               <div class="overlay-foot">切水果得分 <span>✦</span> 閃避炸彈</div>
             </div>
@@ -49,13 +49,14 @@ app.innerHTML = `
 
       <aside class="side-panel right-panel">
         <div class="controller-title"><span class="controller-icon">◉</span> 控制方式</div>
-        <div class="control-row"><span class="keycap">揮動</span><span>Joy-Con / 滑鼠</span></div>
+        <div class="control-row"><span class="keycap">傾斜</span><span>陀螺儀瞄準</span></div>
+        <div class="control-row"><span class="keycap">按住</span><span>手把按鈕揮刀</span></div>
         <div class="control-row"><span class="keycap">← →</span><span>鍵盤移動</span></div>
         <div class="control-row"><span class="keycap">空白</span><span>切水果</span></div>
         <div class="divider"></div>
         <div class="device-status"><span class="status-dot" id="statusDot"></span><span id="controllerStatus">等待控制器連線</span></div>
-        <button class="connect-button" id="connect">連接 Joy-Con <span>＋</span></button>
-        <div class="controller-note">藍牙配對後開啟手把，即可用方向鍵移動、按鍵切水果。</div>
+        <button class="connect-button" id="connect">連接 Joy-Con 陀螺儀 <span>＋</span></button>
+        <div class="controller-note">請先用藍牙配對。需 Chrome 或 Edge；按連接並在裝置視窗選取 Joy-Con。</div>
       </aside>
     </section>
 

@@ -4,7 +4,7 @@
 
 ## 功能
 
-- Joy-Con 藍牙配對後以瀏覽器 Gamepad API 操作：類比搖桿移動準星，按鍵切水果。
+- Joy-Con 透過 WebHID 讀取陀螺儀與按鈕：傾斜控制刀刃位置，按住手把按鈕揮動時才會切水果。
 - 滑鼠、觸控與鍵盤備援操作；方向鍵或 WASD 移動，空白鍵切水果。
 - 炸彈、漏接扣命、連擊加分、最高分儲存、音效與響應式版面。
 - GitHub Actions 自動建置並部署 GitHub Pages。
@@ -20,7 +20,7 @@ npm run dev
 
 ## Joy-Con 設定
 
-先在電腦的藍牙設定將 Joy-Con 配對，再用支援 Gamepad API 的瀏覽器（建議 Chrome 或 Edge）開啟遊戲。按「連接 Joy-Con」後，搖桿可移動準星，手把按鍵可揮刀；單支 Joy-Con 的按鍵配置依作業系統及瀏覽器回報而異。此版本使用 Gamepad API，不讀取 Joy-Con 陀螺儀資料。
+先在電腦的藍牙設定將 Joy-Con 配對，再用 Chrome 或 Edge 開啟 HTTPS 網頁。按「連接 Joy-Con 陀螺儀」，在瀏覽器裝置視窗選取 Joy-Con，並在連線後短暫保持手把不動完成校準。傾斜手把移動刀刃；按住 A、B、ZL、ZR 或 SL/SR，再揮動手把即可切水果。不同 Joy-Con 的按鈕配置不同；滑鼠、觸控和鍵盤仍可作為備援。陀螺儀存取使用 WebHID，瀏覽器會在連線時要求明確選取裝置。
 
 ## 發佈到 GitHub
 
