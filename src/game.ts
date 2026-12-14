@@ -219,13 +219,15 @@ export class Game {
       const amount = Math.min(1, (magnitude - deadZone) / (range - deadZone))
       return Math.sign(angle) * amount ** 1.15
     }
-    const deltaX = mapAngle(wrap(beta - this.orientationBase.beta))
-    const deltaY = mapAngle(wrap(gamma - this.orientationBase.gamma))
+    // DeviceOrientation beta is front/back pitch; gamma is left/right roll.
+    // Map them to the matching screen axes (the previous mapping crossed them).
+    const deltaX = mapAngle(wrap(gamma - this.orientationBase.gamma))
+    const deltaY = -mapAngle(wrap(beta - this.orientationBase.beta))
     const old = { ...this.cursor }
     const targetX = this.width / 2 + deltaX * this.width * 0.48
     const targetY = this.height / 2 + deltaY * this.height * 0.48
-    this.cursor.x += (targetX - this.cursor.x) * 0.22
-    this.cursor.y += (targetY - this.cursor.y) * 0.22
+    this.cursor.x += (targetX - this.cursor.x) * 0.42
+    this.cursor.y += (targetY - this.cursor.y) * 0.42
     this.moveCrosshair()
 
     const buttons = report.buttonStatus
