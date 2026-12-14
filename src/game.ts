@@ -43,6 +43,7 @@ export class Game {
   private orientationBase?: { beta: number; gamma: number }
   private calibration = { beta: 0, gamma: 0, samples: 0 }
   private hidButtonDown = false
+  private lastLButton = false
   private lastGyroPoint = 0
   private gamepadId = -1
   private width = 0
@@ -210,6 +211,16 @@ export class Game {
       this.ui.status.textContent = '校準完成：傾斜瞄準，按住按鈕揮刀'
       return
     }
+    const buttons = report.buttonStatus
+    const lPressed = Boolean(buttons.l)
+    if (lPressed && !this.lastLButton) {
+      this.orientationBase = { beta, gamma }
+      this.cursor = { x: this.width / 2, y: this.height / 2 }
+      this.moveCrosshair()
+      this.hidButtonDown = false
+      this.ui.status.textContent = '已定位前方：指向畫面，準心會跟著移動'
+    }
+    this.lastLButton = lPressed
     const wrap = (value: number) => ((value + 180) % 360 + 360) % 360 - 180
     const mapAngle = (angle: number) => {
       const deadZone = 1.5
@@ -230,8 +241,7 @@ export class Game {
     this.cursor.y += (targetY - this.cursor.y) * 0.42
     this.moveCrosshair()
 
-    const buttons = report.buttonStatus
-    const pressed = buttons.a || buttons.b || buttons.zl || buttons.zr || buttons.l || buttons.r || buttons.sl || buttons.sr
+    const pressed = buttons.a || buttons.b || buttons.zl || buttons.zr || buttons.r || buttons.sl || buttons.sr
     const now = performance.now()
     if (this.running && pressed) {
       if (!this.hidButtonDown) this.slice()
