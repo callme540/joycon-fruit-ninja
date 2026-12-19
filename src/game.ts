@@ -23,6 +23,7 @@ export class Game {
   private lives = 7
   private bestStreak = 0
   private streak = 0
+  private readonly gravity = 0.15
   private lastSlice = 0
   private lastSpawn = 0
   private lastFrame = 0
@@ -74,7 +75,7 @@ export class Game {
       this.ui.startButton.disabled = true
       return
     }
-    this.running = true; this.score = 0; this.lives = 7; this.streak = 0; this.bestStreak = 0; this.items = []; this.trail = []; this.lastSpawn = performance.now(); this.spawnTimer = 600
+    this.running = true; this.score = 0; this.lives = 7; this.streak = 0; this.bestStreak = 0; this.items = []; this.trail = []; this.lastSpawn = performance.now(); this.spawnTimer = 1300
     this.ui.score.textContent = '000'; this.ui.streak.textContent = '0'; this.updateLives()
     this.ui.overlay.classList.add('hidden'); this.beep(420, 0.08)
   }
@@ -89,20 +90,22 @@ export class Game {
   private loseLife() { this.lives--; this.streak = 0; this.updateLives(); this.beep(140, 0.22); if (this.lives <= 0) this.end() }
   private updateLives() { this.ui.lives.innerHTML = Array.from({ length: 7 }, (_, i) => `<span class="${i >= this.lives ? 'lost' : ''}">♥</span>`).join('') }
   private spawn() {
-    const count = Math.random() < 0.28 ? 2 : 1, baseX = this.width * (0.2 + Math.random() * 0.6)
+    const count = 2 + Math.floor(Math.random() * 2)
+    const baseX = this.width * (0.22 + Math.random() * 0.56)
+    const spacing = Math.min(88, this.width / (count + 1))
     for (let i = 0; i < count; i++) {
       const bomb = Math.random() < 0.14
-      const gravity = 0.22
       const arcHeight = this.height * (0.56 + Math.random() * 0.2)
-      this.items.push({ x: baseX + (i ? 68 : 0), y: this.height + 50, vx: (Math.random() - 0.5) * 3.3, vy: -Math.sqrt(2 * gravity * arcHeight), r: 42 + Math.random() * 9, emoji: bomb ? '💣' : FRUITS[Math.floor(Math.random() * FRUITS.length)], bomb, spin: Math.random() * 0.08 - 0.04, hue: Math.random() * 360, sliced: false })
+      const x = Math.max(48, Math.min(this.width - 48, baseX + (i - (count - 1) / 2) * spacing))
+      this.items.push({ x, y: this.height + 50, vx: (Math.random() - 0.5) * 2, vy: -Math.sqrt(2 * this.gravity * arcHeight), r: 42 + Math.random() * 9, emoji: bomb ? '💣' : FRUITS[Math.floor(Math.random() * FRUITS.length)], bomb, spin: Math.random() * 0.08 - 0.04, hue: Math.random() * 360, sliced: false })
     }
   }
   private frame(time: number) {
     const dt = Math.min((time - (this.lastFrame || time)) / 16.67, 2); this.lastFrame = time
     this.updateHandCursor(time); this.updateCursor(dt)
     if (this.running) {
-      if (time - this.lastSpawn > this.spawnTimer) { this.spawn(); this.lastSpawn = time; this.spawnTimer = Math.max(410, 900 - this.score * 2) }
-      for (const item of this.items) { item.x += item.vx * dt; item.y += item.vy * dt; item.vy += 0.22 * dt }
+      if (time - this.lastSpawn > this.spawnTimer) { this.spawn(); this.lastSpawn = time; this.spawnTimer = Math.max(1050, 1500 - this.score * 0.5) }
+      for (const item of this.items) { item.x += item.vx * dt; item.y += item.vy * dt; item.vy += this.gravity * dt }
       const missed = this.items.filter(i => i.y > this.height + 50 && !i.sliced && !i.bomb)
       if (missed.length) { this.loseLife(); for (const i of missed) i.sliced = true }
       this.items = this.items.filter(i => i.y < this.height + 70 && !i.sliced)
