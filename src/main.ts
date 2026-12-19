@@ -33,8 +33,9 @@ app.innerHTML = `
         <div class="overlay-icon" id="overlayIcon">🍉</div>
         <div class="overlay-kicker" id="overlayKicker">CAMERA NINJA</div>
         <h1 id="overlayTitle">水果時間！</h1>
-        <p id="overlayText">開啟鏡頭，伸出食指移動準心；快速揮動手指，切開飛來的水果。</p>
-        <button class="start-button" id="start"><span>開始遊戲</span><b>→</b></button>
+        <p id="overlayText">先按下方「啟用鏡頭」並允許存取鏡頭。辨識就緒後，才可開始遊戲。</p>
+        <button class="connect-button overlay-camera-button" id="overlayCamera">啟用鏡頭</button>
+        <button class="start-button" id="start" disabled><span>開始遊戲</span><b>→</b></button>
         <div class="overlay-foot">影像在本機辨識 · 也可使用滑鼠或觸控</div>
       </div>
     </div>
@@ -60,6 +61,7 @@ new Game({
   status: document.querySelector<HTMLSpanElement>('#controllerStatus')!,
   statusDot: document.querySelector<HTMLElement>('#statusDot')!,
   connectButton: document.querySelector<HTMLButtonElement>('#connect')!,
+  overlayCameraButton: document.querySelector<HTMLButtonElement>('#overlayCamera')!,
   camera: document.querySelector<HTMLVideoElement>('#camera')!,
 })
 

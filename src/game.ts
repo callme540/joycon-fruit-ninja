@@ -6,7 +6,7 @@ type UI = {
   overlayIcon: HTMLDivElement; overlayKicker: HTMLDivElement; score: HTMLDivElement
   best: HTMLDivElement; lives: HTMLDivElement; combo: HTMLDivElement; streak: HTMLElement
   crosshair: HTMLDivElement; status: HTMLSpanElement; statusDot: HTMLSpanElement
-  connectButton: HTMLButtonElement
+  connectButton: HTMLButtonElement; overlayCameraButton: HTMLButtonElement
   camera: HTMLVideoElement
 }
 type Item = { x: number; y: number; vx: number; vy: number; r: number; emoji: string; bomb: boolean; spin: number; hue: number; sliced: boolean }
@@ -41,6 +41,7 @@ export class Game {
     ui.best.textContent = String(Number(localStorage.getItem('fruit-best') || 0)).padStart(3, '0')
     ui.startButton.addEventListener('click', () => this.start())
     ui.connectButton.addEventListener('click', () => { void this.toggleCamera() })
+    ui.overlayCameraButton.addEventListener('click', () => { void this.toggleCamera() })
     document.querySelector('#sound')?.addEventListener('click', (event) => {
       this.soundOn = !this.soundOn
       ;(event.currentTarget as HTMLButtonElement).innerHTML = this.soundOn ? '♫ <span>音效開啟</span>' : '♫ <span>音效關閉</span>'
@@ -68,8 +69,9 @@ export class Game {
     const cameraActive = stream instanceof MediaStream && stream.getVideoTracks().some(track => track.readyState === 'live') && this.ui.camera.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA
     if (!this.handTracker || !cameraActive) {
       this.ui.overlayTitle.textContent = '請先開啟鏡頭'
-      this.ui.overlayText.textContent = '按畫面左下角「啟用鏡頭手指追蹤」，允許鏡頭並等待手部辨識就緒後，才能開始遊戲。'
+      this.ui.overlayText.textContent = '按下方「啟用鏡頭」並允許存取鏡頭。辨識就緒後，才可開始遊戲。'
       this.ui.status.textContent = '開始遊戲前必須啟用鏡頭'
+      this.ui.startButton.disabled = true
       return
     }
     this.running = true; this.score = 0; this.lives = 7; this.streak = 0; this.bestStreak = 0; this.items = []; this.trail = []; this.lastSpawn = performance.now(); this.spawnTimer = 600
@@ -123,13 +125,24 @@ export class Game {
       this.handTracker = undefined
       this.lastHandPoint = undefined
       this.ui.camera.classList.remove('active')
+      if (this.running) {
+        this.running = false
+        this.ui.overlayTitle.textContent = '鏡頭已關閉'
+        this.ui.overlayText.textContent = '請重新啟用鏡頭後再開始遊戲。'
+        this.ui.startButton.innerHTML = '<span>開始遊戲</span><b>→</b>'
+        this.ui.overlay.classList.remove('hidden')
+      }
       this.ui.status.textContent = '鏡頭已關閉'
       this.ui.statusDot.classList.remove('connected')
       this.ui.connectButton.innerHTML = '啟用鏡頭手指追蹤 <span>＋</span>'
+      this.ui.overlayCameraButton.textContent = '啟用鏡頭'
+      this.ui.startButton.disabled = true
       return
     }
     this.ui.status.textContent = '正在啟動鏡頭與手部辨識…'
     this.ui.connectButton.disabled = true
+    this.ui.overlayCameraButton.disabled = true
+    this.ui.overlayCameraButton.textContent = '正在啟動鏡頭…'
     try {
       const tracker = new HandTracker(this.ui.camera)
       await tracker.start()
@@ -139,11 +152,20 @@ export class Game {
       this.ui.status.textContent = '鏡頭就緒：伸出食指移動，快速揮動切水果'
       this.ui.statusDot.classList.add('connected')
       this.ui.connectButton.innerHTML = '關閉鏡頭 <span>×</span>'
+      this.ui.overlayCameraButton.textContent = '關閉鏡頭'
+      this.ui.overlayTitle.textContent = '鏡頭已就緒'
+      this.ui.overlayText.textContent = '伸出食指移動準心，快速揮動切水果。準備好後按「開始遊戲」。'
+      this.ui.startButton.disabled = false
     } catch (error) {
       this.ui.status.textContent = error instanceof Error ? error.message : '無法啟用鏡頭，請檢查權限後重試。'
       this.ui.statusDot.classList.remove('connected')
+      this.ui.overlayTitle.textContent = '無法啟用鏡頭'
+      this.ui.overlayText.textContent = `${this.ui.status.textContent} 請檢查瀏覽器鏡頭權限後重試。`
+      this.ui.overlayCameraButton.textContent = '重新啟用鏡頭'
+      this.ui.startButton.disabled = true
     } finally {
       this.ui.connectButton.disabled = false
+      this.ui.overlayCameraButton.disabled = false
     }
   }
   private updateHandCursor(time: number) {
