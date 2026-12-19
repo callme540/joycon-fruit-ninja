@@ -1,7 +1,7 @@
 import { HandTracker } from './hand-tracker'
 
 type UI = {
-  canvas: HTMLCanvasElement; arena: HTMLDivElement; startButton: HTMLButtonElement
+  canvas: HTMLCanvasElement; arena: HTMLElement; startButton: HTMLButtonElement
   overlay: HTMLDivElement; overlayTitle: HTMLHeadingElement; overlayText: HTMLParagraphElement
   overlayIcon: HTMLDivElement; overlayKicker: HTMLDivElement; score: HTMLDivElement
   best: HTMLDivElement; lives: HTMLDivElement; combo: HTMLDivElement; streak: HTMLElement
@@ -145,8 +145,17 @@ export class Game {
     }
     const previous = this.lastHandPoint
     const old = { ...this.cursor }
-    const targetX = point.x * this.width
-    const targetY = point.y * this.height
+    const videoWidth = this.ui.camera.videoWidth
+    const videoHeight = this.ui.camera.videoHeight
+    let targetX = point.x * this.width
+    let targetY = point.y * this.height
+    if (videoWidth && videoHeight) {
+      const scale = Math.max(this.width / videoWidth, this.height / videoHeight)
+      const renderedWidth = videoWidth * scale
+      const renderedHeight = videoHeight * scale
+      targetX = point.x * renderedWidth - (renderedWidth - this.width) / 2
+      targetY = point.y * renderedHeight - (renderedHeight - this.height) / 2
+    }
     this.cursor.x += (targetX - this.cursor.x) * 0.72
     this.cursor.y += (targetY - this.cursor.y) * 0.72
     this.cursor.x = Math.max(8, Math.min(this.width - 8, this.cursor.x))
