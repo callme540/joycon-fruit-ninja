@@ -12,9 +12,9 @@ app.innerHTML = `
     </header>
 
     <section class="intro">
-      <div class="eyebrow"><span>01</span> JOY-CON EDITION</div>
+      <div class="eyebrow"><span>01</span> CAMERA HAND TRACKING</div>
       <h1>刀起，<span>果落。</span></h1>
-      <p>傾斜 Joy-Con 瞄準，按住手把按鈕揮刀，切開好手氣。</p>
+      <p>伸出食指追蹤準心，快速揮動手指切開水果。</p>
     </section>
 
     <section class="game-layout" aria-label="遊戲區">
@@ -31,13 +31,14 @@ app.innerHTML = `
           <div class="arena-grid"></div>
           <div class="arena-topline"><span class="round-label">CLASSIC · ROUND 01</span><span class="timer"><i></i> 無盡模式</span></div>
           <canvas id="game" aria-label="水果忍者遊戲畫面"></canvas>
+          <video class="camera-preview" id="camera" autoplay playsinline muted aria-label="鏡頭手部追蹤畫面"></video>
           <div class="crosshair" id="crosshair"><span></span></div>
           <div class="overlay" id="overlay">
             <div class="overlay-card">
               <div class="overlay-icon" id="overlayIcon">🍉</div>
               <div class="overlay-kicker" id="overlayKicker">READY, NINJA?</div>
               <h2 id="overlayTitle">水果時間！</h2>
-              <p id="overlayText">用 Joy-Con 陀螺儀移動刀刃，按住按鈕揮動；也可用滑鼠或觸控。</p>
+              <p id="overlayText">開啟鏡頭後伸出食指移動準心，快速揮動手指切水果；也可用滑鼠或觸控。</p>
               <button class="start-button" id="start"><span>開始遊戲</span><b>→</b></button>
               <div class="overlay-foot">切水果得分 <span>✦</span> 閃避炸彈</div>
             </div>
@@ -49,14 +50,14 @@ app.innerHTML = `
 
       <aside class="side-panel right-panel">
         <div class="controller-title"><span class="controller-icon">◉</span> 控制方式</div>
-        <div class="control-row"><span class="keycap">傾斜</span><span>陀螺儀瞄準</span></div>
-        <div class="control-row"><span class="keycap">按住</span><span>手把按鈕揮刀</span></div>
+        <div class="control-row"><span class="keycap">食指</span><span>移動準心</span></div>
+        <div class="control-row"><span class="keycap">快揮</span><span>手指揮刀</span></div>
         <div class="control-row"><span class="keycap">← →</span><span>鍵盤移動</span></div>
         <div class="control-row"><span class="keycap">空白</span><span>切水果</span></div>
         <div class="divider"></div>
-        <div class="device-status"><span class="status-dot" id="statusDot"></span><span id="controllerStatus">等待控制器連線</span></div>
-        <button class="connect-button" id="connect">連接 Joy-Con 陀螺儀 <span>＋</span></button>
-        <div class="controller-note">請先用藍牙配對。需 Chrome 或 Edge；按連接並在裝置視窗選取 Joy-Con。</div>
+        <div class="device-status"><span class="status-dot" id="statusDot"></span><span id="controllerStatus">鏡頭尚未啟用</span></div>
+        <button class="connect-button" id="connect">啟用鏡頭手指追蹤 <span>＋</span></button>
+        <div class="controller-note">需允許鏡頭。影像只在此裝置即時辨識，不會上傳。</div>
       </aside>
     </section>
 
@@ -82,4 +83,5 @@ new Game({
   status: document.querySelector<HTMLSpanElement>('#controllerStatus')!,
   statusDot: document.querySelector<HTMLSpanElement>('#statusDot')!,
   connectButton: document.querySelector<HTMLButtonElement>('#connect')!,
+  camera: document.querySelector<HTMLVideoElement>('#camera')!,
 })

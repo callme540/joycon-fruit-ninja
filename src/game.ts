@@ -1,4 +1,4 @@
-import type { CompleteJoyConDataPacket } from 'joy-con-webhid'
+import { HandTracker } from './hand-tracker'
 
 type UI = {
   canvas: HTMLCanvasElement; arena: HTMLDivElement; startButton: HTMLButtonElement
@@ -7,17 +7,10 @@ type UI = {
   best: HTMLDivElement; lives: HTMLDivElement; combo: HTMLDivElement; streak: HTMLElement
   crosshair: HTMLDivElement; status: HTMLSpanElement; statusDot: HTMLSpanElement
   connectButton: HTMLButtonElement
+  camera: HTMLVideoElement
 }
 type Item = { x: number; y: number; vx: number; vy: number; r: number; emoji: string; bomb: boolean; spin: number; hue: number; sliced: boolean }
 type TrailPoint = { x: number; y: number; t: number }
-type MotionController = {
-  device: HIDDevice
-  open(): Promise<void>
-  enableStandardFullMode(): Promise<void>
-  enableIMUMode(): Promise<void>
-  addEventListener(type: string, listener: EventListener): void
-}
-
 const FRUITS = ['🍉', '🍊', '🍋', '🍍', '🍑', '🍓', '🥝', '🍇']
 
 export class Game {
@@ -38,14 +31,8 @@ export class Game {
   private pointerDown = false
   private audio?: AudioContext
   private soundOn = true
-  private lastButton = false
-  private joyCon?: MotionController
-  private orientationBase?: { beta: number; gamma: number }
-  private calibration = { beta: 0, gamma: 0, samples: 0 }
-  private hidButtonDown = false
-  private lastLButton = false
-  private lastGyroPoint = 0
-  private gamepadId = -1
+  private handTracker?: HandTracker
+  private lastHandPoint?: { x: number; y: number; time: number }
   private width = 0
   private height = 0
   constructor(private ui: UI) {
@@ -53,7 +40,7 @@ export class Game {
     this.resize()
     ui.best.textContent = String(Number(localStorage.getItem('fruit-best') || 0)).padStart(3, '0')
     ui.startButton.addEventListener('click', () => this.start())
-    ui.connectButton.addEventListener('click', () => { void this.connect() })
+    ui.connectButton.addEventListener('click', () => { void this.toggleCamera() })
     document.querySelector('#sound')?.addEventListener('click', (event) => {
       this.soundOn = !this.soundOn
       ;(event.currentTarget as HTMLButtonElement).innerHTML = this.soundOn ? '♫ <span>音效開啟</span>' : '♫ <span>音效關閉</span>'
@@ -64,21 +51,6 @@ export class Game {
     ui.canvas.addEventListener('pointerdown', (e) => { this.pointerDown = true; this.setPointer(e); this.slice() })
     window.addEventListener('pointerup', () => { this.pointerDown = false })
     ui.canvas.addEventListener('pointermove', (e) => { const old = { ...this.cursor }; this.setPointer(e); if (this.pointerDown) this.recordTrail(old.x, old.y, this.cursor.x, this.cursor.y) })
-    window.addEventListener('gamepadconnected', (e: GamepadEvent) => {
-      if (!this.joyCon) this.setConnected(e.gamepad)
-    })
-    window.addEventListener('gamepaddisconnected', () => { if (!this.joyCon) this.setDisconnected() })
-    if ('hid' in navigator) {
-      navigator.hid.addEventListener('disconnect', (event: HIDConnectionEvent) => {
-        if (event.device !== this.joyCon?.device) return
-        this.joyCon = undefined
-        this.orientationBase = undefined
-        this.hidButtonDown = false
-        this.ui.status.textContent = 'Joy-Con 已中斷，重新連線以使用陀螺儀'
-        this.ui.statusDot.classList.remove('connected')
-        this.ui.connectButton.innerHTML = '連接 Joy-Con 陀螺儀 <span>＋</span>'
-      })
-    }
     requestAnimationFrame((t) => this.frame(t))
   }
   private resize() {
@@ -115,7 +87,7 @@ export class Game {
   }
   private frame(time: number) {
     const dt = Math.min((time - (this.lastFrame || time)) / 16.67, 2); this.lastFrame = time
-    this.pollGamepad(dt); this.updateCursor(dt)
+    this.updateHandCursor(time); this.updateCursor(dt)
     if (this.running) {
       if (time - this.lastSpawn > this.spawnTimer) { this.spawn(); this.lastSpawn = time; this.spawnTimer = Math.max(410, 900 - this.score * 2) }
       for (const item of this.items) { item.x += item.vx * dt; item.y += item.vy * dt; item.vy += 0.22 * dt }
@@ -135,122 +107,59 @@ export class Game {
     this.cursor.x = Math.max(8, Math.min(this.width - 8, this.cursor.x + dx * 7 * dt)); this.cursor.y = Math.max(8, Math.min(this.height - 8, this.cursor.y + dy * 7 * dt))
     if (dx || dy) this.moveCrosshair()
   }
-  private pollGamepad(dt: number) {
-    if (this.joyCon) return
-    const pads = navigator.getGamepads?.() ?? [], pad = this.gamepadId >= 0 ? pads[this.gamepadId] : [...pads].find(Boolean)
-    if (!pad) return
-    if (this.gamepadId !== pad.index) this.setConnected(pad)
-    const x = pad.axes[0] ?? 0, y = pad.axes[1] ?? 0
-    if (Math.abs(x) > 0.16 || Math.abs(y) > 0.16) {
-      const old = { ...this.cursor }
-      this.cursor.x = Math.max(8, Math.min(this.width - 8, this.cursor.x + x * 10 * dt)); this.cursor.y = Math.max(8, Math.min(this.height - 8, this.cursor.y + y * 10 * dt)); this.moveCrosshair()
-      if (this.running && (Math.abs(x) > 0.55 || Math.abs(y) > 0.55)) this.recordTrail(old.x, old.y, this.cursor.x, this.cursor.y)
-    }
-    const pressed = pad.buttons.some((b, i) => b.pressed && [0, 1, 2, 3, 4, 5, 6, 7, 9].includes(i))
-    if (pressed && !this.lastButton) this.slice(); this.lastButton = pressed
-  }
-  private setConnected(pad: Gamepad) { this.gamepadId = pad.index; this.ui.status.textContent = '已偵測到手把，按連接啟用陀螺儀'; this.ui.statusDot.classList.add('connected') }
-  private setDisconnected() { this.gamepadId = -1; this.ui.status.textContent = '等待控制器連線'; this.ui.statusDot.classList.remove('connected') }
-  private async connect() {
-    if (this.joyCon) {
-      this.orientationBase = undefined
-      this.calibration = { beta: 0, gamma: 0, samples: 0 }
-      this.hidButtonDown = false
-      this.ui.status.textContent = '請保持手把不動約半秒，正在重新校準…'
-      return
-    }
-    if (!('hid' in navigator)) {
-      this.ui.status.textContent = '此瀏覽器不支援陀螺儀，請用 Chrome 或 Edge'
+  private async toggleCamera() {
+    if (this.handTracker) {
+      this.handTracker.stop()
+      this.handTracker = undefined
+      this.lastHandPoint = undefined
+      this.ui.camera.classList.remove('active')
+      this.ui.status.textContent = '鏡頭已關閉'
       this.ui.statusDot.classList.remove('connected')
+      this.ui.connectButton.innerHTML = '啟用鏡頭手指追蹤 <span>＋</span>'
       return
     }
+    this.ui.status.textContent = '正在啟動鏡頭與手部辨識…'
+    this.ui.connectButton.disabled = true
     try {
-      const { JoyConLeft, JoyConRight } = await import('joy-con-webhid')
-      const devices = await navigator.hid.requestDevice({
-        filters: [
-          { vendorId: 0x057e, productId: 0x2006 },
-          { vendorId: 0x057e, productId: 0x2007 },
-        ],
-      })
-      const device = devices[0]
-      if (!device) return
-      const joyCon = device.productId === 0x2006 ? new JoyConLeft(device) : new JoyConRight(device)
-      await joyCon.open()
-      await joyCon.enableStandardFullMode()
-      await joyCon.enableIMUMode()
-      this.joyCon = joyCon
-      this.orientationBase = undefined
-      this.calibration = { beta: 0, gamma: 0, samples: 0 }
-      joyCon.addEventListener('hidinput', ((event: CustomEvent<CompleteJoyConDataPacket>) => {
-        this.readJoyCon(event.detail)
-      }) as EventListener)
-      this.ui.status.textContent = 'Joy-Con 已連線，請保持手把不動約半秒校準'
+      const tracker = new HandTracker(this.ui.camera)
+      await tracker.start()
+      this.handTracker = tracker
+      this.lastHandPoint = undefined
+      this.ui.camera.classList.add('active')
+      this.ui.status.textContent = '鏡頭就緒：伸出食指移動，快速揮動切水果'
       this.ui.statusDot.classList.add('connected')
-      this.ui.connectButton.innerHTML = '重新校準陀螺儀 <span>↻</span>'
+      this.ui.connectButton.innerHTML = '關閉鏡頭 <span>×</span>'
     } catch (error) {
-      this.ui.status.textContent = error instanceof Error && error.name === 'NotFoundError'
-        ? '尚未選取 Joy-Con，請再按一次連接'
-        : '連線失敗，請確認藍牙已配對並重試'
+      this.ui.status.textContent = error instanceof Error ? error.message : '無法啟用鏡頭，請檢查權限後重試。'
       this.ui.statusDot.classList.remove('connected')
+    } finally {
+      this.ui.connectButton.disabled = false
     }
   }
-  private readJoyCon(report: CompleteJoyConDataPacket) {
-    const orientation = report.actualOrientation
-    const beta = Number(orientation?.beta), gamma = Number(orientation?.gamma)
-    if (!Number.isFinite(beta) || !Number.isFinite(gamma)) return
-    if (!this.orientationBase) {
-      this.calibration.beta += beta
-      this.calibration.gamma += gamma
-      this.calibration.samples++
-      if (this.calibration.samples < 30) return
-      this.orientationBase = {
-        beta: this.calibration.beta / this.calibration.samples,
-        gamma: this.calibration.gamma / this.calibration.samples,
-      }
-      this.hidButtonDown = false
-      this.ui.status.textContent = '校準完成：傾斜瞄準，按住按鈕揮刀'
+  private updateHandCursor(time: number) {
+    if (!this.handTracker) return
+    const point = this.handTracker.sample(time)
+    if (!point) {
+      if (this.lastHandPoint && time - this.lastHandPoint.time > 250) this.lastHandPoint = undefined
       return
     }
-    const buttons = report.buttonStatus
-    const lPressed = Boolean(buttons.l)
-    if (lPressed && !this.lastLButton) {
-      this.orientationBase = { beta, gamma }
-      this.cursor = { x: this.width / 2, y: this.height / 2 }
-      this.moveCrosshair()
-      this.hidButtonDown = false
-      this.ui.status.textContent = '已定位前方：指向畫面，準心會跟著移動'
-    }
-    this.lastLButton = lPressed
-    const wrap = (value: number) => ((value + 180) % 360 + 360) % 360 - 180
-    const mapAngle = (angle: number) => {
-      const deadZone = 1.5
-      const range = 80
-      const magnitude = Math.abs(angle)
-      if (magnitude <= deadZone) return 0
-      const amount = Math.min(1, (magnitude - deadZone) / (range - deadZone))
-      return Math.sign(angle) * amount ** 1.15
-    }
-    // DeviceOrientation beta is front/back pitch; gamma is left/right roll.
-    // Map them to the matching screen axes (the previous mapping crossed them).
-    const deltaX = mapAngle(wrap(gamma - this.orientationBase.gamma))
-    const deltaY = -mapAngle(wrap(beta - this.orientationBase.beta))
+    const previous = this.lastHandPoint
     const old = { ...this.cursor }
-    const targetX = this.width / 2 + deltaX * this.width * 0.48
-    const targetY = this.height / 2 + deltaY * this.height * 0.48
-    this.cursor.x += (targetX - this.cursor.x) * 0.42
-    this.cursor.y += (targetY - this.cursor.y) * 0.42
+    const targetX = point.x * this.width
+    const targetY = point.y * this.height
+    this.cursor.x += (targetX - this.cursor.x) * 0.72
+    this.cursor.y += (targetY - this.cursor.y) * 0.72
+    this.cursor.x = Math.max(8, Math.min(this.width - 8, this.cursor.x))
+    this.cursor.y = Math.max(8, Math.min(this.height - 8, this.cursor.y))
     this.moveCrosshair()
-
-    const pressed = buttons.a || buttons.b || buttons.zl || buttons.zr || buttons.r || buttons.sl || buttons.sr
-    const now = performance.now()
-    if (this.running && pressed) {
-      if (!this.hidButtonDown) this.slice()
-      else if (now - this.lastGyroPoint > 12 && Math.hypot(this.cursor.x - old.x, this.cursor.y - old.y) > 1.5) {
+    if (previous) {
+      const elapsed = time - previous.time
+      const distance = Math.hypot(this.cursor.x - old.x, this.cursor.y - old.y)
+      if (this.running && elapsed <= 140 && distance / Math.max(elapsed / 1000, 0.001) > 430) {
         this.recordTrail(old.x, old.y, this.cursor.x, this.cursor.y)
       }
-      this.lastGyroPoint = now
     }
-    this.hidButtonDown = pressed
+    this.lastHandPoint = { x: this.cursor.x, y: this.cursor.y, time }
   }
   private recordTrail(x1: number, y1: number, x2: number, y2: number) {
     this.trail.push({ x: x1, y: y1, t: performance.now() }, { x: x2, y: y2, t: performance.now() })
