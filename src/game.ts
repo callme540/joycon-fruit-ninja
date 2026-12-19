@@ -20,7 +20,7 @@ export class Game {
   private keys = new Set<string>()
   private running = false
   private score = 0
-  private lives = 3
+  private lives = 7
   private bestStreak = 0
   private streak = 0
   private lastSlice = 0
@@ -64,7 +64,15 @@ export class Game {
   private setPointer(e: PointerEvent) { const r = this.ui.canvas.getBoundingClientRect(); this.cursor = { x: e.clientX - r.left, y: e.clientY - r.top }; this.moveCrosshair() }
   private moveCrosshair() { this.ui.crosshair.style.transform = `translate(${this.cursor.x}px, ${this.cursor.y}px)` }
   private start() {
-    this.running = true; this.score = 0; this.lives = 3; this.streak = 0; this.bestStreak = 0; this.items = []; this.trail = []; this.lastSpawn = performance.now(); this.spawnTimer = 600
+    const stream = this.ui.camera.srcObject
+    const cameraActive = stream instanceof MediaStream && stream.getVideoTracks().some(track => track.readyState === 'live') && this.ui.camera.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA
+    if (!this.handTracker || !cameraActive) {
+      this.ui.overlayTitle.textContent = '請先開啟鏡頭'
+      this.ui.overlayText.textContent = '按畫面左下角「啟用鏡頭手指追蹤」，允許鏡頭並等待手部辨識就緒後，才能開始遊戲。'
+      this.ui.status.textContent = '開始遊戲前必須啟用鏡頭'
+      return
+    }
+    this.running = true; this.score = 0; this.lives = 7; this.streak = 0; this.bestStreak = 0; this.items = []; this.trail = []; this.lastSpawn = performance.now(); this.spawnTimer = 600
     this.ui.score.textContent = '000'; this.ui.streak.textContent = '0'; this.updateLives()
     this.ui.overlay.classList.add('hidden'); this.beep(420, 0.08)
   }
@@ -77,12 +85,14 @@ export class Game {
     this.ui.startButton.innerHTML = '<span>再玩一次</span><b>↻</b>'; this.ui.overlay.classList.remove('hidden')
   }
   private loseLife() { this.lives--; this.streak = 0; this.updateLives(); this.beep(140, 0.22); if (this.lives <= 0) this.end() }
-  private updateLives() { this.ui.lives.innerHTML = [0, 1, 2].map(i => `<span class="${i >= this.lives ? 'lost' : ''}">♥</span>`).join('') }
+  private updateLives() { this.ui.lives.innerHTML = Array.from({ length: 7 }, (_, i) => `<span class="${i >= this.lives ? 'lost' : ''}">♥</span>`).join('') }
   private spawn() {
     const count = Math.random() < 0.28 ? 2 : 1, baseX = this.width * (0.2 + Math.random() * 0.6)
     for (let i = 0; i < count; i++) {
       const bomb = Math.random() < 0.14
-      this.items.push({ x: baseX + (i ? 45 : 0), y: this.height + 35, vx: (Math.random() - 0.5) * 2.9, vy: -(8.5 + Math.random() * 3), r: 29 + Math.random() * 5, emoji: bomb ? '💣' : FRUITS[Math.floor(Math.random() * FRUITS.length)], bomb, spin: Math.random() * 0.08 - 0.04, hue: Math.random() * 360, sliced: false })
+      const gravity = 0.22
+      const arcHeight = this.height * (0.56 + Math.random() * 0.2)
+      this.items.push({ x: baseX + (i ? 68 : 0), y: this.height + 50, vx: (Math.random() - 0.5) * 3.3, vy: -Math.sqrt(2 * gravity * arcHeight), r: 42 + Math.random() * 9, emoji: bomb ? '💣' : FRUITS[Math.floor(Math.random() * FRUITS.length)], bomb, spin: Math.random() * 0.08 - 0.04, hue: Math.random() * 360, sliced: false })
     }
   }
   private frame(time: number) {

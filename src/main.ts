@@ -15,7 +15,7 @@ app.innerHTML = `
       <div class="hud-stats">
         <div><small>分數</small><strong id="score">000</strong></div>
         <div><small>最高</small><strong id="best">000</strong></div>
-        <div class="lives" id="lives" aria-label="剩餘生命"><span>♥</span><span>♥</span><span>♥</span></div>
+        <div class="lives" id="lives" aria-label="剩餘生命">${Array.from({ length: 7 }, () => '<span>♥</span>').join('')}</div>
       </div>
       <div class="hud-actions">
         <button class="hud-button" id="sound" aria-label="切換音效">♫</button>
