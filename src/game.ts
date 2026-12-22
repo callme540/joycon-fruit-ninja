@@ -8,10 +8,11 @@ type UI = {
   crosshair: HTMLDivElement; status: HTMLSpanElement; statusDot: HTMLSpanElement
   connectButton: HTMLButtonElement; overlayCameraButton: HTMLButtonElement
   camera: HTMLVideoElement
+  sceneLabel: HTMLDivElement; questionText: HTMLParagraphElement
 }
-type Item = { x: number; y: number; vx: number; vy: number; r: number; emoji: string; bomb: boolean; spin: number; hue: number; sliced: boolean }
+type Item = { x: number; y: number; vx: number; vy: number; r: number; emoji: string; answer: number; correct: boolean; spin: number; hue: number; sliced: boolean }
 type TrailPoint = { x: number; y: number; t: number }
-const FRUITS = ['🍉', '🍊', '🍋', '🍍', '🍑', '🍓', '🥝', '🍇']
+type Challenge = { scene: string; prompt: string; answer: number; emoji: string; tip: string }
 
 export class Game {
   private ctx: CanvasRenderingContext2D
@@ -25,15 +26,17 @@ export class Game {
   private streak = 0
   private readonly gravity = 0.15
   private lastSlice = 0
-  private lastSpawn = 0
   private lastFrame = 0
-  private spawnTimer = 900
   private cursor = { x: 0, y: 0 }
   private pointerDown = false
   private audio?: AudioContext
   private soundOn = true
   private handTracker?: HandTracker
   private lastHandPoint?: { x: number; y: number; time: number }
+  private challenge?: Challenge
+  private choices: number[] = []
+  private challengeResolved = true
+  private nextQuestionAt = 0
   private width = 0
   private height = 0
   constructor(private ui: UI) {
@@ -75,8 +78,9 @@ export class Game {
       this.ui.startButton.disabled = true
       return
     }
-    this.running = true; this.score = 0; this.lives = 7; this.streak = 0; this.bestStreak = 0; this.items = []; this.trail = []; this.lastSpawn = performance.now(); this.spawnTimer = 1300
+    this.running = true; this.score = 0; this.lives = 7; this.streak = 0; this.bestStreak = 0; this.lastSlice = 0; this.items = []; this.trail = []; this.nextQuestionAt = 0
     this.ui.score.textContent = '000'; this.ui.streak.textContent = '0'; this.updateLives()
+    this.prepareChallenge()
     this.ui.overlay.classList.add('hidden'); this.beep(420, 0.08)
   }
   private end() {
@@ -84,30 +88,107 @@ export class Game {
     const best = Math.max(this.score, Number(localStorage.getItem('fruit-best') || 0))
     localStorage.setItem('fruit-best', String(best)); this.ui.best.textContent = String(best).padStart(3, '0')
     this.ui.overlayIcon.textContent = '🍍'; this.ui.overlayKicker.textContent = 'NICE CUT, NINJA'
-    this.ui.overlayTitle.textContent = '挑戰結束！'; this.ui.overlayText.textContent = `你切下 ${this.score} 分，最佳連擊 ${this.bestStreak}。再來一局？`
+    this.ui.overlayTitle.textContent = '任務結束！'; this.ui.overlayText.textContent = `你答對 ${Math.floor(this.score / 10)} 題，最佳連擊 ${this.bestStreak}。再挑戰一次？`
     this.ui.startButton.innerHTML = '<span>再玩一次</span><b>↻</b>'; this.ui.overlay.classList.remove('hidden')
   }
   private loseLife() { this.lives--; this.streak = 0; this.updateLives(); this.beep(140, 0.22); if (this.lives <= 0) this.end() }
   private updateLives() { this.ui.lives.innerHTML = Array.from({ length: 7 }, (_, i) => `<span class="${i >= this.lives ? 'lost' : ''}">♥</span>`).join('') }
-  private spawn() {
-    const count = 2 + Math.floor(Math.random() * 2)
-    const baseX = this.width * (0.22 + Math.random() * 0.56)
-    const spacing = Math.min(88, this.width / (count + 1))
-    for (let i = 0; i < count; i++) {
-      const bomb = Math.random() < 0.14
-      const arcHeight = this.height * (0.56 + Math.random() * 0.2)
-      const x = Math.max(48, Math.min(this.width - 48, baseX + (i - (count - 1) / 2) * spacing))
-      this.items.push({ x, y: this.height + 50, vx: (Math.random() - 0.5) * 2, vy: -Math.sqrt(2 * this.gravity * arcHeight), r: 42 + Math.random() * 9, emoji: bomb ? '💣' : FRUITS[Math.floor(Math.random() * FRUITS.length)], bomb, spin: Math.random() * 0.08 - 0.04, hue: Math.random() * 360, sliced: false })
+  private createChallenge(): Challenge {
+    const randomInt = (min: number, max: number) => Math.floor(Math.random() * (max - min + 1)) + min
+    const questions: Array<() => Challenge> = [
+      () => {
+        const teams = randomInt(3, 7), bottles = randomInt(2, 4)
+        return { scene: '地震避難準備', prompt: `${teams} 個避難小隊，每隊準備 ${bottles} 瓶飲用水，一共需要幾瓶？`, answer: teams * bottles, emoji: '💧', tip: '平時可為家中每個人準備飲水與簡易避難包。' }
+      },
+      () => {
+        const families = randomInt(4, 8), each = randomInt(3, 5), total = families * each
+        return { scene: '淹水避難所', prompt: `避難所收到 ${total} 份乾糧，平均分給 ${families} 組家庭，每組幾份？`, answer: each, emoji: '🥫', tip: '淹水時不要涉水穿越，應依指示往安全高處移動。' }
+      },
+      () => {
+        const stored = randomInt(24, 40), used = randomInt(6, 15)
+        return { scene: '颱風防災箱', prompt: `防災箱有 ${stored} 顆電池，停電時用掉 ${used} 顆，還剩幾顆？`, answer: stored - used, emoji: '🔋', tip: '停電時使用手電筒，避免用明火照明。' }
+      },
+      () => {
+        const first = randomInt(12, 28), second = randomInt(8, 19)
+        return { scene: '火災避難演練', prompt: `集合點已到 ${first} 位同學，又來了 ${second} 位，現在共有幾位？`, answer: first + second, emoji: '🧯', tip: '火災逃生時用低姿勢避開濃煙，也不要搭電梯。' }
+      },
+      () => {
+        const packs = randomInt(3, 6), bandages = randomInt(3, 5)
+        return { scene: '防災急救包', prompt: `${packs} 個急救包，每包放 ${bandages} 片紗布，一共要準備幾片？`, answer: packs * bandages, emoji: '🩹', tip: '急救包要放在容易拿取的地方，並定期檢查用品期限。' }
+      },
+    ]
+    return questions[Math.floor(Math.random() * questions.length)]()
+  }
+  private prepareChallenge() {
+    this.challenge = this.createChallenge()
+    this.challengeResolved = false
+    this.ui.sceneLabel.textContent = this.challenge.scene
+    this.ui.questionText.textContent = this.challenge.prompt
+    const values = new Set([this.challenge.answer])
+    while (values.size < 3) {
+      const offset = Math.floor(Math.random() * 9) - 4
+      const value = this.challenge.answer + (offset === 0 ? 5 : offset)
+      if (value >= 0) values.add(value)
     }
+    this.choices = [...values].sort(() => Math.random() - 0.5)
+    this.spawnChoices()
+  }
+  private spawnChoices() {
+    if (!this.challenge) return
+    const spacing = Math.min(270, Math.max(110, this.width * 0.22))
+    this.items = this.choices.map((answer, index) => {
+      const arcHeight = this.height * (0.48 + Math.random() * 0.1)
+      const x = Math.max(56, Math.min(this.width - 56, this.width / 2 + (index - 1) * spacing))
+      return {
+        x, y: this.height + 50,
+        vx: (Math.random() - 0.5) * 1.6,
+        vy: -Math.sqrt(2 * this.gravity * arcHeight),
+        r: 46 + Math.random() * 4,
+        emoji: this.challenge!.emoji,
+        answer,
+        correct: answer === this.challenge!.answer,
+        spin: Math.random() * 0.04 - 0.02,
+        hue: Math.random() * 360,
+        sliced: false,
+      }
+    })
+  }
+  private resolveChallenge(correct: boolean) {
+    if (this.challengeResolved || !this.challenge) return
+    this.challengeResolved = true
+    this.items = []
+    if (correct) {
+      this.score += 10
+      this.streak = this.lastSlice > 0 && performance.now() - this.lastSlice < 2500 ? this.streak + 1 : 1
+      this.lastSlice = performance.now()
+      this.bestStreak = Math.max(this.bestStreak, this.streak)
+      if (this.streak > 1) {
+        this.ui.combo.textContent = `${this.streak} 題連對！`
+        this.ui.combo.classList.remove('pop'); void this.ui.combo.offsetWidth; this.ui.combo.classList.add('pop')
+      }
+      this.ui.score.textContent = String(this.score).padStart(3, '0')
+      this.ui.streak.textContent = String(this.bestStreak)
+      this.ui.questionText.textContent = `答對了！${this.challenge.answer} 件物資準備完成。防災小知識：${this.challenge.tip}`
+      this.beep(610, 0.1)
+    } else {
+      this.streak = 0
+      this.loseLife()
+      this.ui.questionText.textContent = `正確答案是 ${this.challenge.answer}。防災小知識：${this.challenge.tip}`
+    }
+    if (this.running) this.nextQuestionAt = performance.now() + 1200
   }
   private frame(time: number) {
     const dt = Math.min((time - (this.lastFrame || time)) / 16.67, 2); this.lastFrame = time
     this.updateHandCursor(time); this.updateCursor(dt)
     if (this.running) {
-      if (time - this.lastSpawn > this.spawnTimer) { this.spawn(); this.lastSpawn = time; this.spawnTimer = Math.max(1050, 1500 - this.score * 0.5) }
+      if (this.nextQuestionAt && time >= this.nextQuestionAt) {
+        this.nextQuestionAt = 0
+        this.prepareChallenge()
+      }
       for (const item of this.items) { item.x += item.vx * dt; item.y += item.vy * dt; item.vy += this.gravity * dt }
-      const missed = this.items.filter(i => i.y > this.height + 50 && !i.sliced && !i.bomb)
-      if (missed.length) { this.loseLife(); for (const i of missed) i.sliced = true }
+      const unanswered = this.items.some(i => i.y > this.height + 50 && !i.sliced)
+      const allGone = this.items.every(i => i.y > this.height + 50 || i.sliced)
+      if (unanswered && allGone && !this.challengeResolved) this.resolveChallenge(false)
       this.items = this.items.filter(i => i.y < this.height + 70 && !i.sliced)
     }
     this.trail = this.trail.filter(p => time - p.t < 260)
@@ -210,16 +291,13 @@ export class Game {
     if (this.running) this.hitTest(x1, y1, x2, y2)
   }
   private hitTest(x1: number, y1: number, x2: number, y2: number) {
-    const now = performance.now()
+    if (this.challengeResolved) return
     for (const item of this.items) {
       if (item.sliced) continue
       const d = this.segmentDistance(item.x, item.y, x1, y1, x2, y2)
-      if (d < item.r + 8) {
-        item.sliced = true
-        if (item.bomb) { this.loseLife(); this.items = this.items.filter(i => !i.bomb); break }
-        this.score += 10; this.streak = now - this.lastSlice < 550 ? this.streak + 1 : 1; this.lastSlice = now; this.bestStreak = Math.max(this.bestStreak, this.streak)
-        if (this.streak > 1) { this.score += this.streak * 2; this.ui.combo.textContent = `${this.streak} COMBO!`; this.ui.combo.classList.remove('pop'); void this.ui.combo.offsetWidth; this.ui.combo.classList.add('pop') }
-        this.ui.score.textContent = String(this.score).padStart(3, '0'); this.ui.streak.textContent = String(this.bestStreak); this.beep(520 + Math.min(this.streak, 10) * 45, 0.07)
+      if (d < item.r + 22) {
+        this.resolveChallenge(item.correct)
+        break
       }
     }
   }
@@ -236,8 +314,13 @@ export class Game {
     const c = this.ctx; c.clearRect(0, 0, this.width, this.height)
     for (const item of this.items) {
       c.save(); c.translate(item.x, item.y); c.rotate(Math.sin(time / 200) * item.spin * 10)
-      c.shadowColor = item.bomb ? '#ff5e59' : `hsl(${item.hue} 90% 65%)`; c.shadowBlur = 20
-      c.font = `${item.r * 2}px "Apple Color Emoji", "Segoe UI Emoji", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(item.emoji, 0, 0); c.restore()
+      c.shadowColor = `hsl(${item.hue} 90% 65%)`; c.shadowBlur = 20
+      c.font = `${item.r * 1.55}px "Apple Color Emoji", "Segoe UI Emoji", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(item.emoji, 0, -8)
+      const labelY = item.r * 0.55, label = String(item.answer)
+      c.font = '700 21px Manrope, "Noto Sans TC", sans-serif'
+      const labelWidth = Math.max(54, c.measureText(label).width + 22)
+      c.shadowBlur = 0; c.fillStyle = 'rgba(9,14,23,.88)'; c.beginPath(); c.roundRect(-labelWidth / 2, labelY - 15, labelWidth, 30, 15); c.fill()
+      c.fillStyle = '#fff'; c.fillText(label, 0, labelY); c.restore()
     }
     if (this.trail.length > 1) {
       c.save(); c.lineCap = 'round'; c.lineJoin = 'round'

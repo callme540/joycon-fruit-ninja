@@ -11,7 +11,7 @@ app.innerHTML = `
     <div class="crosshair" id="crosshair"><span></span></div>
 
     <header class="hud-top">
-      <a class="hud-brand" href="#" aria-label="水果忍者首頁"><span>✦</span> FRUIT NINJA</a>
+      <a class="hud-brand" href="#" aria-label="防災忍者首頁"><span>✦</span> SAFE NINJA</a>
       <div class="hud-stats">
         <div><small>分數</small><strong id="score">000</strong></div>
         <div><small>最高</small><strong id="best">000</strong></div>
@@ -23,17 +23,22 @@ app.innerHTML = `
       </div>
     </header>
 
+    <section class="question-panel" aria-live="polite">
+      <div class="question-scene" id="sceneLabel">防災數學任務</div>
+      <p id="questionText">啟用鏡頭並開始遊戲後，題目會出現在這裡。</p>
+    </section>
+
     <div class="hud-status"><i class="status-dot" id="statusDot"></i><span id="controllerStatus">鏡頭尚未啟用</span></div>
     <button class="connect-button hud-camera-button" id="connect">啟用鏡頭手指追蹤 <span>＋</span></button>
-    <div class="hud-help">食指移動準心・快速揮動切水果</div>
+    <div class="hud-help">食指移動準心・快速揮動砍答案</div>
     <div class="hud-streak">BEST STREAK <b id="streak">0</b></div>
 
     <div class="overlay" id="overlay">
       <div class="overlay-card">
         <div class="overlay-icon" id="overlayIcon">🍉</div>
-        <div class="overlay-kicker" id="overlayKicker">CAMERA NINJA</div>
-        <h1 id="overlayTitle">水果時間！</h1>
-        <p id="overlayText">先按下方「啟用鏡頭」並允許存取鏡頭。辨識就緒後，才可開始遊戲。</p>
+        <div class="overlay-kicker" id="overlayKicker">DISASTER PREP · MATH</div>
+        <h1 id="overlayTitle">防災忍者出任務！</h1>
+        <p id="overlayText">閱讀防災情境題，伸出食指砍中正確數字。答對得分，答錯會失去一顆心。</p>
         <button class="connect-button overlay-camera-button" id="overlayCamera">啟用鏡頭</button>
         <button class="start-button" id="start" disabled><span>開始遊戲</span><b>→</b></button>
         <div class="overlay-foot">影像在本機辨識 · 也可使用滑鼠或觸控</div>
@@ -63,6 +68,8 @@ new Game({
   connectButton: document.querySelector<HTMLButtonElement>('#connect')!,
   overlayCameraButton: document.querySelector<HTMLButtonElement>('#overlayCamera')!,
   camera: document.querySelector<HTMLVideoElement>('#camera')!,
+  sceneLabel: document.querySelector<HTMLDivElement>('#sceneLabel')!,
+  questionText: document.querySelector<HTMLParagraphElement>('#questionText')!,
 })
 
 document.querySelector<HTMLButtonElement>('#fullscreen')?.addEventListener('click', () => {
