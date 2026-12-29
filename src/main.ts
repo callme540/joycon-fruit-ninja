@@ -74,6 +74,8 @@ app.innerHTML = `
             <div><b>🎯</b><span><strong>關卡模式</strong>想出正確答案再切數字</span></div>
             <div><b>🎒</b><span><strong>無盡模式</strong>切防災物品得分，別漏接也別切錯</span></div>
           </div>
+          <button class="voice-guide-button" id="voiceGuide" type="button">🔊 聽角色語音教學</button>
+          <p class="voice-guide-status" id="voiceGuideStatus" aria-live="polite">果果會用語音帶你認識玩法</p>
           <button class="start-button guide-next" id="toModes"><span>角色介紹完成，選擇模式</span><b>→</b></button>
           <div class="overlay-foot">攝影機會在選好模式並按下開始後才啟動</div>
         </section>
@@ -115,7 +117,57 @@ for (const [id, filename] of [
 
 const guidePage = document.querySelector<HTMLElement>('#guidePage')!
 const modePage = document.querySelector<HTMLElement>('#modePage')!
+const voiceGuideStatus = document.querySelector<HTMLElement>('#voiceGuideStatus')!
+const voiceGuideButton = document.querySelector<HTMLButtonElement>('#voiceGuide')!
+const guideSpeech = [
+  { name: '果果', text: '嗨，我是果果！先把手放在鏡頭前，伸出食指，準心就會跟著你移動。' },
+  { name: '布布', text: '我是布布！無盡模式裡，請切防災物品加分；漏掉防災物品，或切到不安全的東西，都會失去一顆心。' },
+  { name: '新新', text: '我是新新！玩水要穿救生衣；遇到淹水時，跟著大人往高處走。' },
+  { name: '小小', text: '我是小小！關卡模式先算出答案，再用手指快速揮過正確選項。準備好後，選擇關卡或無盡模式，按開始就能玩囉！' },
+]
+let speakingGuide = false
+voiceGuideButton.addEventListener('click', () => {
+  if (!('speechSynthesis' in window)) {
+    voiceGuideStatus.textContent = '這個瀏覽器不支援語音播放，請查看上方文字教學。'
+    return
+  }
+  if (speakingGuide) {
+    window.speechSynthesis.cancel()
+    speakingGuide = false
+    voiceGuideButton.textContent = '🔊 重播角色語音教學'
+    voiceGuideStatus.textContent = '語音教學已停止'
+    return
+  }
+  window.speechSynthesis.cancel()
+  speakingGuide = true
+  let index = 0
+  const speakNext = () => {
+    if (index >= guideSpeech.length) {
+      speakingGuide = false
+      voiceGuideStatus.textContent = '語音教學完成，可以選擇遊戲模式了！'
+      voiceGuideButton.textContent = '🔊 重播角色語音教學'
+      return
+    }
+    const line = guideSpeech[index++]
+    voiceGuideStatus.textContent = `${line.name}正在說明…`
+    const utterance = new SpeechSynthesisUtterance(line.text)
+    utterance.lang = 'zh-TW'
+    utterance.rate = 0.9
+    utterance.pitch = 1.08
+    utterance.onend = speakNext
+    utterance.onerror = () => {
+      speakingGuide = false
+      voiceGuideStatus.textContent = '語音播放中斷，請再按一次播放。'
+      voiceGuideButton.textContent = '🔊 重播角色語音教學'
+    }
+    window.speechSynthesis.speak(utterance)
+  }
+  voiceGuideButton.textContent = '⏹ 停止語音教學'
+  speakNext()
+})
 document.querySelector<HTMLButtonElement>('#toModes')?.addEventListener('click', () => {
+  window.speechSynthesis?.cancel()
+  speakingGuide = false
   guidePage.hidden = true
   modePage.hidden = false
 })
