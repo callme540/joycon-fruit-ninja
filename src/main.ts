@@ -2,6 +2,7 @@ import { Game } from './game'
 import './style.css'
 
 const app = document.querySelector<HTMLDivElement>('#app')!
+const baseUrl = import.meta.env.BASE_URL
 
 app.innerHTML = `
   <main class="fullscreen-game home-screen" id="arena" aria-label="防災小英雄遊戲區">
@@ -104,7 +105,6 @@ app.innerHTML = `
   </main>
 `
 
-const baseUrl = import.meta.env.BASE_URL
 const homeBackgroundUrl = new URL(`${baseUrl}images/home-background.png`, document.baseURI).href
 document.querySelector<HTMLElement>('#arena')?.style.setProperty('--home-bg-image', `url("${homeBackgroundUrl}")`)
 
