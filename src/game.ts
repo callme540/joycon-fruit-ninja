@@ -50,6 +50,18 @@ export class Game {
   private choices: number[] = []
   private challengeResolved = true
   private nextQuestionAt = 0
+  private speakerIndex = 0
+  private showSpeaker() {
+    const speakers = [
+      ['果果', 'guide-guoguo.png'], ['布布', 'guide-bubu.png'],
+      ['新新', 'guide-xinxin.png'], ['小小', 'guide-xiaoxiao.png'],
+    ]
+    const [name, image] = speakers[this.speakerIndex++ % speakers.length]
+    const portrait = document.querySelector<HTMLImageElement>('#questionPortrait')
+    if (portrait) portrait.src = `${import.meta.env.BASE_URL}images/${image}`
+    const speaker = document.querySelector<HTMLElement>('#questionSpeaker')
+    if (speaker) speaker.textContent = name
+  }
   private width = 0
   private height = 0
   constructor(private ui: UI) {
@@ -101,7 +113,7 @@ export class Game {
     this.ui.endlessModeButton.setAttribute('aria-pressed', String(!isLevels))
     this.ui.startButton.innerHTML = `<span>${isLevels ? '開始關卡模式' : '開始無盡模式'}</span><b>→</b>`
     this.ui.modeBadge.textContent = isLevels ? '關卡模式' : '無盡模式'
-    this.ui.questionPanel.classList.toggle('hidden', !isLevels)
+    this.ui.questionPanel.classList.remove('hidden')
     this.ui.hudHelp.textContent = isLevels ? '食指移動準心・揮動砍正確答案' : '砍防災物品加分・砍一般物品扣心'
     if (!this.handTracker) {
       this.ui.overlayTitle.textContent = '防災小英雄'
@@ -214,6 +226,7 @@ export class Game {
     return questions[Math.floor(Math.random() * questions.length)]()
   }
   private prepareChallenge() {
+    this.showSpeaker()
     this.challenge = this.createChallenge()
     this.challengeResolved = false
     this.ui.modeBadge.textContent = `第 ${this.level} 關`
@@ -252,6 +265,9 @@ export class Game {
     })
   }
   private spawnEndlessWave() {
+    this.showSpeaker()
+    this.ui.sceneLabel.textContent = '無盡模式 · 防災物品辨識'
+    this.ui.questionText.textContent = '切中防災物品得分，避開一般物品，也別漏接防災物品！'
     this.endlessWaves++
     const safeGoods = [
       { emoji: '💧', tag: '防災物品', safe: true },

@@ -27,8 +27,11 @@ app.innerHTML = `
     </header>
 
     <section class="question-panel" aria-live="polite">
+      <div class="question-portrait"><img id="questionPortrait" alt="" /><strong id="questionSpeaker">果果</strong></div>
+      <div class="question-copy">
       <div class="question-scene" id="sceneLabel">防災數學任務</div>
       <p id="questionText">啟用鏡頭並開始遊戲後，題目會出現在這裡。</p>
+      </div>
     </section>
 
     <div class="hud-status"><i class="status-dot" id="statusDot"></i><span id="controllerStatus">鏡頭尚未啟用</span></div>
