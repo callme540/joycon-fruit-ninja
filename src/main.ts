@@ -94,7 +94,8 @@ app.innerHTML = `
 `
 
 const baseUrl = import.meta.env.BASE_URL
-document.querySelector<HTMLElement>('#arena')?.style.setProperty('--home-bg-image', `url("${baseUrl}images/home-background.png")`)
+const homeBackgroundUrl = new URL(`${baseUrl}images/home-background.png`, document.baseURI).href
+document.querySelector<HTMLElement>('#arena')?.style.setProperty('--home-bg-image', `url("${homeBackgroundUrl}")`)
 
 for (const [id, filename] of [
   ['captainAvatar', 'guide-guoguo.png'],
