@@ -50,6 +50,38 @@ export class Game {
   private choices: number[] = []
   private challengeResolved = true
   private nextQuestionAt = 0
+  private transitionUntil = 0
+  private transitionPanel?: HTMLDivElement
+  private feedback(correct: boolean) {
+    const panel = document.createElement('div')
+    panel.className = `answer-feedback ${correct ? 'correct' : 'incorrect'}`
+    panel.textContent = correct ? '⭐ 答對了！' : '💡 再接再厲！'
+    panel.setAttribute('role', 'status')
+    this.ui.arena.append(panel)
+    window.setTimeout(() => panel.remove(), 1100)
+    const notes = correct ? [523, 659, 784] : [330, 262]
+    notes.forEach((note, index) => window.setTimeout(() => this.beep(note, 0.16), index * 110))
+  }
+  private beginTransition() {
+    this.transitionUntil = performance.now() + 4400
+    const panel = document.createElement('div')
+    panel.className = 'level-transition'
+    panel.setAttribute('role', 'status')
+    const portrait = document.createElement('img')
+    portrait.src = `${import.meta.env.BASE_URL}images/guide-guoguo.png`
+    portrait.alt = ''
+    const message = document.createElement('div')
+    const title = document.createElement('strong')
+    title.textContent = `第 ${this.level - 1} 關完成！`
+    const copy = document.createElement('p')
+    copy.textContent = `果果：做得好！下一關是第 ${this.level} 關，準備伸出食指！`
+    const count = document.createElement('b')
+    count.className = 'transition-count'
+    message.append(title, copy, count)
+    panel.append(portrait, message)
+    this.ui.arena.append(panel)
+    this.transitionPanel = panel
+  }
   private speakerIndex = 0
   private showSpeaker() {
     const speakers = [
@@ -174,6 +206,8 @@ export class Game {
     this.ui.overlay.classList.add('hidden'); this.beep(420, 0.08)
   }
   private end() {
+    this.transitionPanel?.remove()
+    this.transitionUntil = 0
     this.running = false
     this.items = []
     this.nextQuestionAt = 0
@@ -330,6 +364,7 @@ export class Game {
     if (this.challengeResolved || !this.challenge) return
     this.challengeResolved = true
     this.items = []
+    this.feedback(correct)
     if (correct) {
       this.score += 10
       this.levelProgress++
@@ -350,6 +385,7 @@ export class Game {
         }
         this.level++
         this.levelProgress = 0
+        this.beginTransition()
         this.ui.modeBadge.textContent = `第 ${this.level} 關`
         this.ui.questionText.textContent = `本關完成！進入第 ${this.level} 關，拋落速度會提高。防災小知識：${this.challenge.tip}`
       } else {
@@ -361,12 +397,22 @@ export class Game {
       this.loseLife()
       this.ui.questionText.textContent = `正確答案是 ${this.challenge.answer}。防災小知識：${this.challenge.tip}`
     }
-    if (this.running) this.nextQuestionAt = performance.now() + 1200
+    if (this.running) this.nextQuestionAt = this.transitionUntil || performance.now() + 1600
   }
   private frame(time: number) {
     const dt = Math.min((time - (this.lastFrame || time)) / 16.67, 2); this.lastFrame = time
     this.updateHandCursor(time); this.updateCursor(dt)
     if (this.running) {
+      if (this.transitionUntil && this.transitionPanel) {
+        const remaining = Math.max(0, Math.ceil((this.transitionUntil - time) / 1000))
+        const count = this.transitionPanel.querySelector('.transition-count')
+        if (count) count.textContent = remaining ? `準備倒數 ${remaining}` : '開始！'
+        if (!remaining) {
+          this.transitionPanel.remove()
+          this.transitionPanel = undefined
+          this.transitionUntil = 0
+        }
+      }
       if (this.nextQuestionAt && time >= this.nextQuestionAt) {
         this.nextQuestionAt = 0
         if (this.mode === 'levels') this.prepareChallenge()
