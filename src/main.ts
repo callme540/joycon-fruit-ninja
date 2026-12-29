@@ -1,5 +1,6 @@
 import { Game } from './game'
 import './style.css'
+import './game-display.css'
 
 const app = document.querySelector<HTMLDivElement>('#app')!
 const baseUrl = import.meta.env.BASE_URL

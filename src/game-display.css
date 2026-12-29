@@ -1,0 +1,6 @@
+.game-countdown{position:absolute;inset:0;z-index:20;display:grid;place-items:center;background:rgba(15,28,48,.65);color:#fff;font-size:clamp(56px,12vw,150px);font-weight:900;text-shadow:0 5px 0 #536e2e;pointer-events:none}
+.fullscreen-game:not(.home-screen) .question-panel p{font-size:clamp(24px,3vw,44px);line-height:1.4;font-weight:900}
+.fullscreen-game:not(.home-screen) .question-scene{font-size:clamp(16px,1.7vw,25px)}
+.fullscreen-game:not(.home-screen) .hud-stats strong{font-size:clamp(24px,2.5vw,40px)}
+.fullscreen-game:not(.home-screen) .hud-stats .lives{font-size:clamp(20px,2vw,32px)}
+.fullscreen-game:not(.home-screen) .hud-help{font-size:clamp(15px,1.5vw,22px)}

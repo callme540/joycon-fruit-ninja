@@ -42,6 +42,8 @@ export class Game {
   private pointerDown = false
   private audio?: AudioContext
   private soundOn = true
+  private music = new Audio(`${import.meta.env.BASE_URL}audio/background.wav`)
+  private countdownActive = false
   private handTracker?: HandTracker
   private lastHandPoint?: { x: number; y: number; time: number }
   private challenge?: Challenge
@@ -51,6 +53,13 @@ export class Game {
   private width = 0
   private height = 0
   constructor(private ui: UI) {
+    this.music.loop = true
+    this.music.volume = 0.22
+    const unlockMusic = () => {
+      if (this.soundOn) void this.music.play().catch(() => {})
+    }
+    window.addEventListener('pointerdown', unlockMusic, { once: true })
+    window.addEventListener('keydown', unlockMusic, { once: true })
     this.ctx = ui.canvas.getContext('2d')!
     this.resize()
     ui.best.textContent = String(Number(localStorage.getItem('fruit-best') || 0)).padStart(3, '0')
@@ -60,6 +69,8 @@ export class Game {
     ui.connectButton.addEventListener('click', () => { void this.toggleCamera() })
     document.querySelector('#sound')?.addEventListener('click', (event) => {
       this.soundOn = !this.soundOn
+      if (this.soundOn) void this.music.play().catch(() => {})
+      else this.music.pause()
       ;(event.currentTarget as HTMLButtonElement).innerHTML = this.soundOn ? '♫ <span>音效開啟</span>' : '♫ <span>音效關閉</span>'
     })
     window.addEventListener('resize', () => this.resize())
@@ -113,7 +124,7 @@ export class Game {
     return Boolean(this.handTracker && stream instanceof MediaStream && stream.getVideoTracks().some(track => track.readyState === 'live') && this.ui.camera.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA)
   }
   private async start() {
-    if (this.running || this.cameraStarting) return
+    if (this.running || this.cameraStarting || this.countdownActive) return
     if (!this.cameraIsReady()) {
       this.cameraStarting = true
       this.ui.startButton.disabled = true
@@ -129,6 +140,19 @@ export class Game {
         return
       }
     }
+    this.countdownActive = true
+    const countdown = document.createElement('div')
+    countdown.className = 'game-countdown'
+    countdown.setAttribute('role', 'status')
+    this.ui.arena.append(countdown)
+    this.ui.overlay.classList.add('hidden')
+    for (const label of ['準備好了嗎？', '3', '2', '1', '開始！']) {
+      countdown.textContent = label
+      if (this.soundOn) this.beep(label === '開始！' ? 660 : 440, 0.1)
+      await new Promise(resolve => window.setTimeout(resolve, label === '準備好了嗎？' ? 900 : 650))
+    }
+    countdown.remove()
+    this.countdownActive = false
     this.running = true; this.score = 0; this.lives = 7; this.streak = 0; this.bestStreak = 0; this.lastSlice = 0; this.items = []; this.trail = []; this.nextQuestionAt = 0; this.level = 1; this.levelProgress = 0; this.safeHits = 0; this.campaignComplete = false
     this.endlessWaves = 0
     this.ui.score.textContent = '000'; this.ui.streak.textContent = '0'; this.updateLives()
@@ -206,7 +230,7 @@ export class Game {
   }
   private spawnChoices() {
     if (!this.challenge) return
-    const radius = Math.min(64, Math.max(50, this.width * 0.16))
+    const radius = Math.min(82, Math.max(42, this.width * 0.15))
     const spacing = Math.min(300, Math.max(radius * 2 + 20, this.width * 0.26))
     this.items = this.choices.map((answer, index) => {
       const arcHeight = this.height * (0.48 + Math.random() * 0.1)
@@ -248,7 +272,7 @@ export class Game {
       ...Array.from({ length: count - 1 }, () => safeGoods[Math.floor(Math.random() * safeGoods.length)]),
       otherGoods[Math.floor(Math.random() * otherGoods.length)],
     ].sort(() => Math.random() - 0.5)
-    const radius = Math.min(64, Math.max(50, this.width * 0.16))
+    const radius = Math.min(82, Math.max(42, this.width * 0.15))
     const spacing = Math.min(300, Math.max(radius * 2 + 20, this.width * 0.26))
     this.items = goods.map((good, index) => {
       const arcHeight = this.height * (0.48 + Math.random() * 0.1)
@@ -472,9 +496,9 @@ export class Game {
       c.shadowColor = `hsl(${item.hue} 90% 65%)`; c.shadowBlur = 20
       c.font = `${item.r * 1.72}px "Apple Color Emoji", "Segoe UI Emoji", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(item.emoji, 0, -9)
       const labelY = item.r * 0.55, label = item.answer === undefined ? item.tag : String(item.answer)
-      c.font = item.answer === undefined ? '700 12px Manrope, "Noto Sans TC", sans-serif' : '700 21px Manrope, "Noto Sans TC", sans-serif'
+      c.font = item.answer === undefined ? '800 20px Manrope, "Noto Sans TC", sans-serif' : '800 36px Manrope, "Noto Sans TC", sans-serif'
       const labelWidth = Math.max(54, c.measureText(label).width + 22)
-      c.shadowBlur = 0; c.fillStyle = 'rgba(9,14,23,.88)'; c.beginPath(); c.roundRect(-labelWidth / 2, labelY - 15, labelWidth, 30, 15); c.fill()
+      c.shadowBlur = 0; c.fillStyle = 'rgba(9,14,23,.88)'; c.beginPath(); c.roundRect(-labelWidth / 2, labelY - 23, labelWidth, 46, 20); c.fill()
       c.fillStyle = '#fff'; c.fillText(label, 0, labelY); c.restore()
     }
     if (this.trail.length > 1) {
