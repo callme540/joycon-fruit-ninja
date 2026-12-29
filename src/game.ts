@@ -1,4 +1,5 @@
 import { HandTracker } from './hand-tracker'
+import { safetyBank } from './safety-bank'
 
 type UI = {
   canvas: HTMLCanvasElement; arena: HTMLElement; startButton: HTMLButtonElement
@@ -12,9 +13,9 @@ type UI = {
   questionPanel: HTMLElement; modeBadge: HTMLDivElement; hudHelp: HTMLDivElement
   levelModeButton: HTMLButtonElement; endlessModeButton: HTMLButtonElement
 }
-type Item = { x: number; y: number; vx: number; vy: number; r: number; emoji: string; answer?: number; correct: boolean; safe: boolean; tag: string; spin: number; hue: number; sliced: boolean }
+type Item = { x: number; y: number; vx: number; vy: number; r: number; emoji: string; answer?: number; label?: string; correct: boolean; safe: boolean; tag: string; spin: number; hue: number; sliced: boolean }
 type TrailPoint = { x: number; y: number; t: number }
-type Challenge = { scene: string; prompt: string; answer: number; emoji: string; tip: string }
+type Challenge = { scene: string; prompt: string; answer: number; emoji: string; tip: string; options?: string[] }
 type GameMode = 'levels' | 'endless'
 
 export class Game {
@@ -35,7 +36,8 @@ export class Game {
   private campaignComplete = false
   private cameraStarting = false
   private readonly questionsPerLevel = 5
-  private readonly maxLevel = 10
+  private readonly maxLevel = 5
+  private bankOrder: number[][] = []
   private lastSlice = 0
   private lastFrame = 0
   private cursor = { x: 0, y: 0 }
@@ -199,6 +201,7 @@ export class Game {
     this.countdownActive = false
     this.running = true; this.score = 0; this.lives = 7; this.streak = 0; this.bestStreak = 0; this.lastSlice = 0; this.items = []; this.trail = []; this.nextQuestionAt = 0; this.level = 1; this.levelProgress = 0; this.safeHits = 0; this.campaignComplete = false
     this.endlessWaves = 0
+    this.bankOrder = []
     this.ui.score.textContent = '000'; this.ui.streak.textContent = '0'; this.updateLives()
     if (this.mode === 'levels') this.prepareChallenge()
     else this.spawnEndlessWave()
@@ -233,6 +236,13 @@ export class Game {
   private loseLife() { this.lives--; this.streak = 0; this.updateLives(); this.beep(140, 0.22); if (this.lives <= 0) this.end() }
   private updateLives() { this.ui.lives.innerHTML = Array.from({ length: 7 }, (_, i) => `<span class="${i >= this.lives ? 'lost' : ''}">♥</span>`).join('') }
   private createChallenge(): Challenge {
+    if (this.levelProgress < 3) {
+      if (!this.bankOrder[this.level - 1]) {
+        this.bankOrder[this.level - 1] = [0, 1, 2, 3, 4].sort(() => Math.random() - 0.5)
+      }
+      const entry = safetyBank[this.level - 1][this.bankOrder[this.level - 1][this.levelProgress]]
+      return { ...entry, answer: 0, emoji: '📚' }
+    }
     const randomInt = (min: number, max: number) => Math.floor(Math.random() * (max - min + 1)) + min
     const boost = Math.floor((this.level - 1) / 2)
     const questions: Array<() => Challenge> = [
@@ -266,6 +276,11 @@ export class Game {
     this.ui.modeBadge.textContent = `第 ${this.level} 關`
     this.ui.sceneLabel.textContent = `第 ${this.level} 關 · 第 ${this.levelProgress + 1}/${this.questionsPerLevel} 題 · ${this.challenge.scene}`
     this.ui.questionText.textContent = this.challenge.prompt
+    if (this.challenge.options) {
+      this.choices = [0, 1, 2].sort(() => Math.random() - 0.5)
+      this.spawnChoices()
+      return
+    }
     const values = new Set([this.challenge.answer])
     while (values.size < 3) {
       const offset = Math.floor(Math.random() * 9) - 4
@@ -289,6 +304,7 @@ export class Game {
         r: radius + Math.random() * 4,
         emoji: this.challenge!.emoji,
         answer,
+        label: this.challenge!.options?.[answer],
         correct: answer === this.challenge!.answer,
         safe: true,
         tag: '答案',
@@ -389,13 +405,13 @@ export class Game {
         this.ui.modeBadge.textContent = `第 ${this.level} 關`
         this.ui.questionText.textContent = `本關完成！進入第 ${this.level} 關，拋落速度會提高。防災小知識：${this.challenge.tip}`
       } else {
-      this.ui.questionText.textContent = `答對了！答案是 ${this.challenge.answer}。防災小知識：${this.challenge.tip}`
+      this.ui.questionText.textContent = `答對了！答案是 ${this.challenge.options?.[this.challenge.answer] ?? this.challenge.answer}。防災小知識：${this.challenge.tip}`
       }
       this.beep(610, 0.1)
     } else {
       this.streak = 0
       this.loseLife()
-      this.ui.questionText.textContent = `正確答案是 ${this.challenge.answer}。防災小知識：${this.challenge.tip}`
+      this.ui.questionText.textContent = `正確答案是 ${this.challenge.options?.[this.challenge.answer] ?? this.challenge.answer}。防災小知識：${this.challenge.tip}`
     }
     if (this.running) this.nextQuestionAt = this.transitionUntil || performance.now() + 1600
   }
@@ -557,8 +573,9 @@ export class Game {
       c.save(); c.translate(item.x, item.y); c.rotate(Math.sin(time / 200) * item.spin * 10)
       c.shadowColor = `hsl(${item.hue} 90% 65%)`; c.shadowBlur = 20
       c.font = `${item.r * 1.72}px "Apple Color Emoji", "Segoe UI Emoji", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(item.emoji, 0, -9)
-      const labelY = item.r * 0.55, label = item.answer === undefined ? item.tag : String(item.answer)
+      const labelY = item.r * 0.55, label = item.label ?? (item.answer === undefined ? item.tag : String(item.answer))
       c.font = item.answer === undefined ? '800 20px Manrope, "Noto Sans TC", sans-serif' : '800 36px Manrope, "Noto Sans TC", sans-serif'
+      if (item.label) c.font = '800 18px "Noto Sans TC", sans-serif'
       const labelWidth = Math.max(54, c.measureText(label).width + 22)
       c.shadowBlur = 0; c.fillStyle = 'rgba(9,14,23,.88)'; c.beginPath(); c.roundRect(-labelWidth / 2, labelY - 23, labelWidth, 46, 20); c.fill()
       c.fillStyle = '#fff'; c.fillText(label, 0, labelY); c.restore()
