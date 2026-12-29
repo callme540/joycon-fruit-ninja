@@ -46,9 +46,9 @@ app.innerHTML = `
         <section class="home-step guide-step" id="guidePage" aria-label="遊戲角色與玩法介紹">
           <div class="guide-characters">
             <article class="guide-character guide-character--captain">
-              <div class="guide-avatar" id="captainAvatar" aria-hidden="true"><span>🧑‍🚒</span></div>
+              <div class="guide-avatar" id="captainAvatar" aria-hidden="true"><span>🥁</span></div>
               <div class="guide-label">小隊長</div>
-              <h2>阿勇</h2>
+              <h2>果果</h2>
               <p>伸出食指，準心就會跟著你移動。</p>
             </article>
             <article class="guide-character guide-character--safety">
@@ -64,9 +64,9 @@ app.innerHTML = `
               <p>玩水穿救生衣；遇到淹水，跟著大人往高處走。</p>
             </article>
             <article class="guide-character guide-character--math">
-              <div class="guide-avatar" id="mathAvatar" aria-hidden="true"><span>🐦</span></div>
+              <div class="guide-avatar" id="mathAvatar" aria-hidden="true"><span>🎨</span></div>
               <div class="guide-label">數學嚮導</div>
-              <h2>點點</h2>
+              <h2>小小</h2>
               <p>關卡模式先解題，再切下正確答案！</p>
             </article>
           </div>
@@ -97,10 +97,10 @@ const baseUrl = import.meta.env.BASE_URL
 document.querySelector<HTMLElement>('#arena')?.style.setProperty('--home-bg-image', `url("${baseUrl}images/home-background.png")`)
 
 for (const [id, filename] of [
-  ['captainAvatar', 'guide-captain.png'],
+  ['captainAvatar', 'guide-guoguo.png'],
   ['safetyAvatar', 'guide-bubu.png'],
   ['waterAvatar', 'guide-xinxin.png'],
-  ['mathAvatar', 'guide-math.png'],
+  ['mathAvatar', 'guide-xiaoxiao.png'],
 ] as const) {
   const avatar = document.querySelector<HTMLElement>(`#${id}`)
   if (!avatar) continue

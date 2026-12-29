@@ -34,10 +34,10 @@ npm run dev
 | 檔名 | 用途 | 建議尺寸 |
 | --- | --- | --- |
 | `home-background.png` | 首頁背景 | 1920 × 1080 以上，橫向 |
-| `guide-captain.png` | 小隊長阿勇 | 正方形角色圖，透明背景 PNG 最佳 |
+| `guide-guoguo.png` | 小隊長果果 | 正方形角色圖，透明背景 PNG 最佳 |
 | `guide-bubu.png` | 防災夥伴布布 | 正方形角色圖，透明背景 PNG 最佳 |
 | `guide-xinxin.png` | 水域安全新新 | 正方形角色圖，透明背景 PNG 最佳 |
-| `guide-math.png` | 數學嚮導點點 | 正方形角色圖，透明背景 PNG 最佳 |
+| `guide-xiaoxiao.png` | 數學嚮導小小 | 正方形角色圖，透明背景 PNG 最佳 |
 
 角色圖會裁切填滿圓角插圖框。背景圖會覆蓋在卡通色調上，文字面板維持清楚易讀。
 
