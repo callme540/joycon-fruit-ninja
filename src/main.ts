@@ -75,19 +75,23 @@ app.innerHTML = `
             <div><b>🎯</b><span><strong>關卡模式</strong>想出正確答案再切數字</span></div>
             <div><b>🎒</b><span><strong>無盡模式</strong>切防災物品得分，別漏接也別切錯</span></div>
           </div>
-          <div class="picture-tutorial">
-            <img src="${baseUrl}images/guide-guoguo.png" alt="果果示範遊戲玩法" />
-            <div class="picture-tutorial-copy">
-              <strong>跟著果果學玩法</strong>
-              <div class="picture-tutorial-steps">
-                <span><b>1</b>對著鏡頭伸出食指，準心會跟著移動</span>
-                <span><b>2</b>快速揮動手指，切中畫面上的選項</span>
-                <span><b>3</b>關卡切正確答案；無盡切防災物品、別漏接</span>
-              </div>
-            </div>
-          </div>
-          <button class="start-button guide-next" id="toModes"><span>角色介紹完成，選擇模式</span><b>→</b></button>
+          <button class="start-button guide-next" id="toTutorial"><span>跟著果果學玩法</span><b>→</b></button>
           <div class="overlay-foot">攝影機會在選好模式並按下開始後才啟動</div>
+        </section>
+
+        <section class="home-step tutorial-page" id="tutorialPage" aria-label="跟著果果學玩法" hidden>
+          <div class="tutorial-scene">
+            <div class="tutorial-board" aria-hidden="true"><span>🍎</span><span>✋</span><span class="tutorial-target">7</span></div>
+            <div class="tutorial-gesture" aria-hidden="true">👆<i></i></div>
+          </div>
+          <div class="tutorial-dialog">
+            <img src="${baseUrl}images/guide-guoguo.png" alt="果果" />
+            <div><strong>果果教你玩</strong><p>伸出食指，讓準心跟著手指移動。快速揮過正確答案，就能把它切下來！關卡模式先算答案；無盡模式要切防災物品，漏接或切錯會扣心。</p></div>
+          </div>
+          <div class="tutorial-actions">
+            <button class="back-button" id="backToGuide">← 回角色介紹</button>
+            <button class="start-button" id="toModes"><span>選擇遊戲模式</span><b>→</b></button>
+          </div>
         </section>
 
         <section class="home-step mode-step" id="modePage" aria-label="選擇遊戲模式" hidden>
@@ -96,7 +100,7 @@ app.innerHTML = `
             <button class="mode-choice" id="modeEndless" aria-pressed="false"><strong>🎒 無盡模式</strong><span>切防災物品加分，漏接或切錯會扣心</span></button>
           </div>
           <button class="start-button" id="start"><span>開始關卡模式</span><b>→</b></button>
-          <button class="back-button" id="backToGuide">← 回角色介紹</button>
+          <button class="back-button" id="backToTutorial">← 回遊戲教學</button>
           <div class="overlay-foot">按開始後會詢問鏡頭權限 · 影像在本機辨識</div>
         </section>
       </div>
@@ -125,14 +129,23 @@ for (const [id, filename] of [
 }
 
 const guidePage = document.querySelector<HTMLElement>('#guidePage')!
+const tutorialPage = document.querySelector<HTMLElement>('#tutorialPage')!
 const modePage = document.querySelector<HTMLElement>('#modePage')!
-document.querySelector<HTMLButtonElement>('#toModes')?.addEventListener('click', () => {
+document.querySelector<HTMLButtonElement>('#toTutorial')?.addEventListener('click', () => {
   guidePage.hidden = true
+  tutorialPage.hidden = false
+})
+document.querySelector<HTMLButtonElement>('#toModes')?.addEventListener('click', () => {
+  tutorialPage.hidden = true
   modePage.hidden = false
 })
 document.querySelector<HTMLButtonElement>('#backToGuide')?.addEventListener('click', () => {
-  modePage.hidden = true
+  tutorialPage.hidden = true
   guidePage.hidden = false
+})
+document.querySelector<HTMLButtonElement>('#backToTutorial')?.addEventListener('click', () => {
+  modePage.hidden = true
+  tutorialPage.hidden = false
 })
 
 new Game({
