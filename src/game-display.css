@@ -22,3 +22,6 @@
 .level-transition>div{max-width:540px;padding:clamp(16px,3vw,36px);background:#fff4cd;border:5px solid white;border-radius:28px;box-shadow:0 8px 0 #e8ad48}
 .level-transition strong{font-size:clamp(26px,4vw,58px)}.level-transition p{font-size:clamp(18px,2.5vw,36px);font-weight:800}.transition-count{display:block;color:#7750b0;font-size:clamp(24px,3vw,44px)}
 @media(prefers-reduced-motion:reduce){.answer-feedback{animation:none}}
+.fullscreen-game:not(.home-screen) .hud-mode{display:block;font-size:clamp(20px,2.2vw,36px);font-weight:900;padding:8px 18px;color:#26325c;background:#fff0bc;border:3px solid #fffdf2;box-shadow:0 4px 0 #e8ad48}
+.fullscreen-game:not(.home-screen) .question-panel .question-scene{font-size:clamp(20px,2.3vw,34px);line-height:1.35}
+@media(max-width:620px){.fullscreen-game:not(.home-screen) .hud-mode{font-size:16px;padding:5px 9px}.fullscreen-game:not(.home-screen) .question-panel .question-scene{font-size:18px}}

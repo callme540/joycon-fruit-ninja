@@ -574,11 +574,21 @@ export class Game {
       c.shadowColor = `hsl(${item.hue} 90% 65%)`; c.shadowBlur = 20
       c.font = `${item.r * 1.72}px "Apple Color Emoji", "Segoe UI Emoji", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(item.emoji, 0, -9)
       const labelY = item.r * 0.55, label = item.label ?? (item.answer === undefined ? item.tag : String(item.answer))
-      c.font = item.answer === undefined ? '800 20px Manrope, "Noto Sans TC", sans-serif' : '800 36px Manrope, "Noto Sans TC", sans-serif'
-      if (item.label) c.font = '800 18px "Noto Sans TC", sans-serif'
-      const labelWidth = Math.max(54, c.measureText(label).width + 22)
-      c.shadowBlur = 0; c.fillStyle = 'rgba(9,14,23,.88)'; c.beginPath(); c.roundRect(-labelWidth / 2, labelY - 23, labelWidth, 46, 20); c.fill()
-      c.fillStyle = '#fff'; c.fillText(label, 0, labelY); c.restore()
+      const fontSize = item.label ? Math.min(34, Math.max(22, this.width / 48)) : item.answer === undefined ? 28 : 48
+      c.font = `900 ${fontSize}px Manrope, "Noto Sans TC", sans-serif`
+      const maxWidth = Math.max(90, Math.min(item.r * 2.05, this.width / 3 - 12))
+      const lines: string[] = []
+      let line = ''
+      for (const char of Array.from(label)) {
+        if (line && c.measureText(line + char).width > maxWidth - 24) { lines.push(line); line = '' }
+        line += char
+      }
+      if (line) lines.push(line)
+      const lineHeight = fontSize * 1.18
+      const labelWidth = Math.max(60, ...lines.map(text => c.measureText(text).width + 24))
+      const labelHeight = lines.length * lineHeight + 14
+      c.shadowBlur = 0; c.fillStyle = 'rgba(20,32,61,.96)'; c.beginPath(); c.roundRect(-labelWidth / 2, labelY - labelHeight / 2, labelWidth, labelHeight, 18); c.fill()
+      c.fillStyle = '#fff'; lines.forEach((text, index) => c.fillText(text, 0, labelY + (index - (lines.length - 1) / 2) * lineHeight)); c.restore()
     }
     if (this.trail.length > 1) {
       c.save(); c.lineCap = 'round'; c.lineJoin = 'round'
