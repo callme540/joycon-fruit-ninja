@@ -36,21 +36,92 @@ app.innerHTML = `
 
     <div class="overlay" id="overlay">
       <div class="overlay-card">
-        <div class="overlay-icon" id="overlayIcon">🧭</div>
-        <div class="overlay-kicker" id="overlayKicker">DISASTER PREP · MATH</div>
-        <h1 id="overlayTitle">防災小英雄</h1>
-        <p id="overlayText">選擇挑戰模式，按下開始後才會啟動鏡頭。伸出食指揮動，完成防災任務！</p>
-        <div class="mode-picker" role="group" aria-label="選擇遊戲模式">
-          <button class="mode-choice selected" id="modeLevels" aria-pressed="true"><strong>關卡模式</strong><span>10 關情境數學，逐關提升速度</span></button>
-          <button class="mode-choice" id="modeEndless" aria-pressed="false"><strong>無盡模式</strong><span>切防災物品加分，避開一般物品</span></button>
+        <div class="home-heading">
+          <div class="overlay-icon" id="overlayIcon">🧭</div>
+          <div class="overlay-kicker" id="overlayKicker">防災任務小隊出動！</div>
+          <h1 id="overlayTitle">防災小英雄</h1>
+          <p id="overlayText">認識小隊角色和揮指玩法，再挑選你的挑戰模式！</p>
         </div>
-        <button class="start-button" id="start"><span>開始關卡模式</span><b>→</b></button>
-        <div class="overlay-foot">按開始後會詢問鏡頭權限 · 影像在本機辨識</div>
+
+        <section class="home-step guide-step" id="guidePage" aria-label="遊戲角色與玩法介紹">
+          <div class="guide-characters">
+            <article class="guide-character guide-character--captain">
+              <div class="guide-avatar" id="captainAvatar" aria-hidden="true"><span>🧑‍🚒</span></div>
+              <div class="guide-label">小隊長</div>
+              <h2>阿勇</h2>
+              <p>伸出食指，準心就會跟著你移動。</p>
+            </article>
+            <article class="guide-character guide-character--safety">
+              <div class="guide-avatar" id="safetyAvatar" aria-hidden="true"><span>🍮</span></div>
+              <div class="guide-label">防災夥伴</div>
+              <h2>布布</h2>
+              <p>背好防災包，跟著布布找出安全物品！</p>
+            </article>
+            <article class="guide-character guide-character--water">
+              <div class="guide-avatar" id="waterAvatar" aria-hidden="true"><span>🛶</span></div>
+              <div class="guide-label">水域安全</div>
+              <h2>新新</h2>
+              <p>玩水穿救生衣；遇到淹水，跟著大人往高處走。</p>
+            </article>
+            <article class="guide-character guide-character--math">
+              <div class="guide-avatar" id="mathAvatar" aria-hidden="true"><span>🐦</span></div>
+              <div class="guide-label">數學嚮導</div>
+              <h2>點點</h2>
+              <p>關卡模式先解題，再切下正確答案！</p>
+            </article>
+          </div>
+          <div class="guide-rules">
+            <div><b>🎯</b><span><strong>關卡模式</strong>想出正確答案再切數字</span></div>
+            <div><b>🎒</b><span><strong>無盡模式</strong>切防災物品得分，別漏接也別切錯</span></div>
+          </div>
+          <button class="start-button guide-next" id="toModes"><span>角色介紹完成，選擇模式</span><b>→</b></button>
+          <div class="overlay-foot">攝影機會在選好模式並按下開始後才啟動</div>
+        </section>
+
+        <section class="home-step mode-step" id="modePage" aria-label="選擇遊戲模式" hidden>
+          <div class="mode-picker" role="group" aria-label="選擇遊戲模式">
+            <button class="mode-choice selected" id="modeLevels" aria-pressed="true"><strong>🧩 關卡模式</strong><span>情境防災數學，隨關卡逐步加快</span></button>
+            <button class="mode-choice" id="modeEndless" aria-pressed="false"><strong>🎒 無盡模式</strong><span>切防災物品加分，漏接或切錯會扣心</span></button>
+          </div>
+          <button class="start-button" id="start"><span>開始關卡模式</span><b>→</b></button>
+          <button class="back-button" id="backToGuide">← 回角色介紹</button>
+          <div class="overlay-foot">按開始後會詢問鏡頭權限 · 影像在本機辨識</div>
+        </section>
       </div>
     </div>
     <div class="combo" id="combo"></div>
   </main>
 `
+
+const baseUrl = import.meta.env.BASE_URL
+document.querySelector<HTMLElement>('#arena')?.style.setProperty('--home-bg-image', `url("${baseUrl}images/home-background.png")`)
+
+for (const [id, filename] of [
+  ['captainAvatar', 'guide-captain.png'],
+  ['safetyAvatar', 'guide-bubu.png'],
+  ['waterAvatar', 'guide-xinxin.png'],
+  ['mathAvatar', 'guide-math.png'],
+] as const) {
+  const avatar = document.querySelector<HTMLElement>(`#${id}`)
+  if (!avatar) continue
+  const portrait = document.createElement('img')
+  portrait.alt = ''
+  portrait.hidden = true
+  portrait.addEventListener('load', () => { portrait.hidden = false; avatar.classList.add('has-portrait') })
+  portrait.src = `${baseUrl}images/${filename}`
+  avatar.append(portrait)
+}
+
+const guidePage = document.querySelector<HTMLElement>('#guidePage')!
+const modePage = document.querySelector<HTMLElement>('#modePage')!
+document.querySelector<HTMLButtonElement>('#toModes')?.addEventListener('click', () => {
+  guidePage.hidden = true
+  modePage.hidden = false
+})
+document.querySelector<HTMLButtonElement>('#backToGuide')?.addEventListener('click', () => {
+  modePage.hidden = true
+  guidePage.hidden = false
+})
 
 new Game({
   canvas: document.querySelector<HTMLCanvasElement>('#game')!,
