@@ -6,7 +6,7 @@ type UI = {
   overlayIcon: HTMLDivElement; overlayKicker: HTMLDivElement; score: HTMLDivElement
   best: HTMLDivElement; lives: HTMLDivElement; combo: HTMLDivElement; streak: HTMLElement
   crosshair: HTMLDivElement; status: HTMLSpanElement; statusDot: HTMLSpanElement
-  connectButton: HTMLButtonElement; overlayCameraButton: HTMLButtonElement
+  connectButton: HTMLButtonElement
   camera: HTMLVideoElement
   sceneLabel: HTMLDivElement; questionText: HTMLParagraphElement
   questionPanel: HTMLElement; modeBadge: HTMLDivElement; hudHelp: HTMLDivElement
@@ -31,7 +31,9 @@ export class Game {
   private level = 1
   private levelProgress = 0
   private safeHits = 0
+  private endlessWaves = 0
   private campaignComplete = false
+  private cameraStarting = false
   private readonly questionsPerLevel = 5
   private readonly maxLevel = 10
   private lastSlice = 0
@@ -56,7 +58,6 @@ export class Game {
     ui.levelModeButton.addEventListener('click', () => this.selectMode('levels'))
     ui.endlessModeButton.addEventListener('click', () => this.selectMode('endless'))
     ui.connectButton.addEventListener('click', () => { void this.toggleCamera() })
-    ui.overlayCameraButton.addEventListener('click', () => { void this.toggleCamera() })
     document.querySelector('#sound')?.addEventListener('click', (event) => {
       this.soundOn = !this.soundOn
       ;(event.currentTarget as HTMLButtonElement).innerHTML = this.soundOn ? '♫ <span>音效開啟</span>' : '♫ <span>音效關閉</span>'
@@ -87,36 +88,66 @@ export class Game {
     this.ui.levelModeButton.setAttribute('aria-pressed', String(isLevels))
     this.ui.endlessModeButton.classList.toggle('selected', !isLevels)
     this.ui.endlessModeButton.setAttribute('aria-pressed', String(!isLevels))
+    this.ui.startButton.innerHTML = `<span>${isLevels ? '開始關卡模式' : '開始無盡模式'}</span><b>→</b>`
     this.ui.modeBadge.textContent = isLevels ? '關卡模式' : '無盡模式'
     this.ui.questionPanel.classList.toggle('hidden', !isLevels)
     this.ui.hudHelp.textContent = isLevels ? '食指移動準心・揮動砍正確答案' : '砍防災物品加分・砍一般物品扣心'
+    if (!this.handTracker) {
+      this.ui.overlayTitle.textContent = '防災小英雄'
+      this.ui.overlayKicker.textContent = 'DISASTER PREP · MATH'
+      this.ui.overlayIcon.textContent = '🧭'
+    }
+    this.ui.startButton.disabled = false
+    this.ui.startButton.innerHTML = `<span>開始${isLevels ? '關卡' : '無盡'}模式</span><b>→</b>`
     this.ui.overlayText.textContent = this.handTracker
       ? isLevels ? '鏡頭已就緒。砍中防災數學題的正確答案，答對累積關卡進度。' : '鏡頭已就緒。切防災物品得分，切一般物品會失去一顆心。'
       : isLevels ? '先啟用鏡頭，再用食指砍中防災情境數學題的正確答案。' : '先啟用鏡頭，再切防災物品得分並避開一般物品。'
   }
   private currentGravity() {
-    return this.mode === 'levels' ? Math.min(0.25, 0.1 + (this.level - 1) * 0.017) : 0.1
+    return this.mode === 'levels'
+      ? Math.min(0.25, 0.07 + (this.level - 1) * 0.02)
+      : Math.min(0.25, 0.07 + Math.floor(this.endlessWaves / 2) * 0.014)
   }
-  private start() {
+  private cameraIsReady() {
     const stream = this.ui.camera.srcObject
-    const cameraActive = stream instanceof MediaStream && stream.getVideoTracks().some(track => track.readyState === 'live') && this.ui.camera.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA
-    if (!this.handTracker || !cameraActive) {
-      this.ui.overlayTitle.textContent = '請先開啟鏡頭'
-      this.ui.overlayText.textContent = '按下方「啟用鏡頭」並允許存取鏡頭。辨識就緒後，才可開始遊戲。'
-      this.ui.status.textContent = '開始遊戲前必須啟用鏡頭'
+    return Boolean(this.handTracker && stream instanceof MediaStream && stream.getVideoTracks().some(track => track.readyState === 'live') && this.ui.camera.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA)
+  }
+  private async start() {
+    if (this.running || this.cameraStarting) return
+    if (!this.cameraIsReady()) {
+      this.cameraStarting = true
       this.ui.startButton.disabled = true
-      return
+      this.ui.overlayTitle.textContent = '正在啟動鏡頭…'
+      this.ui.overlayText.textContent = '請在瀏覽器視窗允許鏡頭存取，接著會直接進入遊戲。'
+      const ready = await this.enableCamera()
+      this.cameraStarting = false
+      if (!ready || !this.cameraIsReady()) {
+        this.ui.overlayTitle.textContent = '鏡頭尚未啟用'
+        this.ui.overlayText.textContent = `${this.ui.status.textContent} 請允許鏡頭後再試一次。`
+        this.ui.startButton.innerHTML = `<span>重試並開始${this.mode === 'levels' ? '關卡' : '無盡'}模式</span><b>↻</b>`
+        this.ui.startButton.disabled = false
+        return
+      }
     }
     this.running = true; this.score = 0; this.lives = 7; this.streak = 0; this.bestStreak = 0; this.lastSlice = 0; this.items = []; this.trail = []; this.nextQuestionAt = 0; this.level = 1; this.levelProgress = 0; this.safeHits = 0; this.campaignComplete = false
+    this.endlessWaves = 0
     this.ui.score.textContent = '000'; this.ui.streak.textContent = '0'; this.updateLives()
     if (this.mode === 'levels') this.prepareChallenge()
     else this.spawnEndlessWave()
+    this.ui.arena.classList.remove('home-screen')
     this.ui.overlay.classList.add('hidden'); this.beep(420, 0.08)
   }
   private end() {
     this.running = false
     this.items = []
     this.nextQuestionAt = 0
+    this.handTracker?.stop()
+    this.handTracker = undefined
+    this.ui.camera.classList.remove('active')
+    this.ui.status.textContent = '鏡頭已關閉'
+    this.ui.statusDot.classList.remove('connected')
+    this.ui.connectButton.innerHTML = '啟用鏡頭手指追蹤 <span>＋</span>'
+    this.ui.arena.classList.add('home-screen')
     const best = Math.max(this.score, Number(localStorage.getItem('fruit-best') || 0))
     localStorage.setItem('fruit-best', String(best)); this.ui.best.textContent = String(best).padStart(3, '0')
     this.ui.overlayIcon.textContent = this.mode === 'levels' ? '🧭' : '🎒'
@@ -127,7 +158,7 @@ export class Game {
       : this.campaignComplete
         ? `完成全部 ${this.maxLevel} 關，答對 ${Math.floor(this.score / 10)} 題！`
         : `你答對 ${Math.floor(this.score / 10)} 題，最佳連擊 ${this.bestStreak}。再挑戰一次？`
-    this.ui.startButton.innerHTML = '<span>再玩一次</span><b>↻</b>'; this.ui.overlay.classList.remove('hidden')
+    this.ui.startButton.innerHTML = `<span>再玩一次 · ${this.mode === 'levels' ? '關卡' : '無盡'}模式</span><b>↻</b>`; this.ui.startButton.disabled = false; this.ui.overlay.classList.remove('hidden')
   }
   private loseLife() { this.lives--; this.streak = 0; this.updateLives(); this.beep(140, 0.22); if (this.lives <= 0) this.end() }
   private updateLives() { this.ui.lives.innerHTML = Array.from({ length: 7 }, (_, i) => `<span class="${i >= this.lives ? 'lost' : ''}">♥</span>`).join('') }
@@ -175,15 +206,16 @@ export class Game {
   }
   private spawnChoices() {
     if (!this.challenge) return
-    const spacing = Math.min(270, Math.max(110, this.width * 0.22))
+    const radius = Math.min(64, Math.max(50, this.width * 0.16))
+    const spacing = Math.min(300, Math.max(radius * 2 + 20, this.width * 0.26))
     this.items = this.choices.map((answer, index) => {
       const arcHeight = this.height * (0.48 + Math.random() * 0.1)
-      const x = Math.max(56, Math.min(this.width - 56, this.width / 2 + (index - 1) * spacing))
+      const x = Math.max(radius + 8, Math.min(this.width - radius - 8, this.width / 2 + (index - 1) * spacing))
       return {
         x, y: this.height + 50,
         vx: (Math.random() - 0.5) * 1.6,
         vy: -Math.sqrt(2 * this.currentGravity() * arcHeight),
-        r: 46 + Math.random() * 4,
+        r: radius + Math.random() * 4,
         emoji: this.challenge!.emoji,
         answer,
         correct: answer === this.challenge!.answer,
@@ -196,6 +228,7 @@ export class Game {
     })
   }
   private spawnEndlessWave() {
+    this.endlessWaves++
     const safeGoods = [
       { emoji: '💧', tag: '防災物品', safe: true },
       { emoji: '🔦', tag: '防災物品', safe: true },
@@ -215,15 +248,16 @@ export class Game {
       ...Array.from({ length: count - 1 }, () => safeGoods[Math.floor(Math.random() * safeGoods.length)]),
       otherGoods[Math.floor(Math.random() * otherGoods.length)],
     ].sort(() => Math.random() - 0.5)
-    const spacing = Math.min(270, Math.max(110, this.width * 0.22))
+    const radius = Math.min(64, Math.max(50, this.width * 0.16))
+    const spacing = Math.min(300, Math.max(radius * 2 + 20, this.width * 0.26))
     this.items = goods.map((good, index) => {
       const arcHeight = this.height * (0.48 + Math.random() * 0.1)
       return {
-        x: Math.max(56, Math.min(this.width - 56, this.width / 2 + (index - (count - 1) / 2) * spacing)),
+        x: Math.max(radius + 8, Math.min(this.width - radius - 8, this.width / 2 + (index - (count - 1) / 2) * spacing)),
         y: this.height + 50,
         vx: (Math.random() - 0.5) * 1.6,
         vy: -Math.sqrt(2 * this.currentGravity() * arcHeight),
-        r: 48 + Math.random() * 4,
+        r: radius + Math.random() * 4,
         emoji: good.emoji,
         correct: good.safe,
         safe: good.safe,
@@ -303,9 +337,17 @@ export class Game {
         const unanswered = this.items.some(i => i.y > this.height + 50 && !i.sliced)
         const allGone = this.items.every(i => i.y > this.height + 50 || i.sliced)
         if (unanswered && allGone && !this.challengeResolved) this.resolveChallenge(false)
+      } else {
+        const missedSafe = this.items.filter(i => i.safe && i.y > this.height + 50 && !i.sliced)
+        for (const item of missedSafe) {
+          item.sliced = true
+          this.ui.hudHelp.textContent = '漏掉防災物品，扣一顆心！'
+          this.loseLife()
+          if (!this.running) break
+        }
       }
       this.items = this.items.filter(i => i.y < this.height + 70 && !i.sliced)
-      if (this.mode === 'endless' && this.items.length === 0 && this.nextQuestionAt === 0) this.nextQuestionAt = time + 500
+      if (this.running && this.mode === 'endless' && this.items.length === 0 && this.nextQuestionAt === 0) this.nextQuestionAt = time + 500
     }
     this.trail = this.trail.filter(p => time - p.t < 260)
     this.draw(time); requestAnimationFrame((t) => this.frame(t))
@@ -319,55 +361,46 @@ export class Game {
     this.cursor.x = Math.max(8, Math.min(this.width - 8, this.cursor.x + dx * 7 * dt)); this.cursor.y = Math.max(8, Math.min(this.height - 8, this.cursor.y + dy * 7 * dt))
     if (dx || dy) this.moveCrosshair()
   }
-  private async toggleCamera() {
-    if (this.handTracker) {
-      this.handTracker.stop()
-      this.handTracker = undefined
-      this.lastHandPoint = undefined
-      this.ui.camera.classList.remove('active')
-      if (this.running) {
-        this.running = false
-        this.ui.overlayTitle.textContent = '鏡頭已關閉'
-        this.ui.overlayText.textContent = '請重新啟用鏡頭後再開始遊戲。'
-        this.ui.startButton.innerHTML = '<span>開始遊戲</span><b>→</b>'
-        this.ui.overlay.classList.remove('hidden')
-      }
-      this.ui.status.textContent = '鏡頭已關閉'
-      this.ui.statusDot.classList.remove('connected')
-      this.ui.connectButton.innerHTML = '啟用鏡頭手指追蹤 <span>＋</span>'
-      this.ui.overlayCameraButton.textContent = '啟用鏡頭'
-      this.ui.startButton.disabled = true
-      return
-    }
+  private async enableCamera() {
     this.ui.status.textContent = '正在啟動鏡頭與手部辨識…'
     this.ui.connectButton.disabled = true
-    this.ui.overlayCameraButton.disabled = true
-    this.ui.overlayCameraButton.textContent = '正在啟動鏡頭…'
     try {
       const tracker = new HandTracker(this.ui.camera)
       await tracker.start()
       this.handTracker = tracker
       this.lastHandPoint = undefined
       this.ui.camera.classList.add('active')
-      this.ui.status.textContent = '鏡頭就緒：伸出食指移動，快速揮動切水果'
+      this.ui.status.textContent = '鏡頭就緒：伸出食指移動準心'
       this.ui.statusDot.classList.add('connected')
       this.ui.connectButton.innerHTML = '關閉鏡頭 <span>×</span>'
-      this.ui.overlayCameraButton.textContent = '關閉鏡頭'
-      this.ui.overlayTitle.textContent = '鏡頭已就緒'
-      this.ui.overlayText.textContent = this.mode === 'levels'
-        ? '伸出食指移動準心，揮動砍中數學題的正確答案。準備好後按「開始遊戲」。'
-        : '伸出食指移動準心，切防災物品得分並避開一般物品。準備好後按「開始遊戲」。'
-      this.ui.startButton.disabled = false
+      return true
     } catch (error) {
       this.ui.status.textContent = error instanceof Error ? error.message : '無法啟用鏡頭，請檢查權限後重試。'
       this.ui.statusDot.classList.remove('connected')
-      this.ui.overlayTitle.textContent = '無法啟用鏡頭'
-      this.ui.overlayText.textContent = `${this.ui.status.textContent} 請檢查瀏覽器鏡頭權限後重試。`
-      this.ui.overlayCameraButton.textContent = '重新啟用鏡頭'
-      this.ui.startButton.disabled = true
+      return false
     } finally {
       this.ui.connectButton.disabled = false
-      this.ui.overlayCameraButton.disabled = false
+    }
+  }
+  private async toggleCamera() {
+    if (!this.handTracker) {
+      await this.enableCamera()
+      return
+    }
+    this.handTracker.stop()
+    this.handTracker = undefined
+    this.lastHandPoint = undefined
+    this.ui.camera.classList.remove('active')
+    this.ui.status.textContent = '鏡頭已關閉'
+    this.ui.statusDot.classList.remove('connected')
+    this.ui.connectButton.innerHTML = '啟用鏡頭手指追蹤 <span>＋</span>'
+    if (this.running) {
+      this.running = false
+      this.ui.arena.classList.add('home-screen')
+      this.ui.overlayTitle.textContent = '鏡頭已關閉'
+      this.ui.overlayText.textContent = '選擇模式並按開始，即可重新啟用鏡頭。'
+      this.ui.startButton.innerHTML = `<span>開始${this.mode === 'levels' ? '關卡' : '無盡'}模式</span><b>→</b>`
+      this.ui.overlay.classList.remove('hidden')
     }
   }
   private updateHandCursor(time: number) {
@@ -437,7 +470,7 @@ export class Game {
     for (const item of this.items) {
       c.save(); c.translate(item.x, item.y); c.rotate(Math.sin(time / 200) * item.spin * 10)
       c.shadowColor = `hsl(${item.hue} 90% 65%)`; c.shadowBlur = 20
-      c.font = `${item.r * 1.55}px "Apple Color Emoji", "Segoe UI Emoji", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(item.emoji, 0, -8)
+      c.font = `${item.r * 1.72}px "Apple Color Emoji", "Segoe UI Emoji", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(item.emoji, 0, -9)
       const labelY = item.r * 0.55, label = item.answer === undefined ? item.tag : String(item.answer)
       c.font = item.answer === undefined ? '700 12px Manrope, "Noto Sans TC", sans-serif' : '700 21px Manrope, "Noto Sans TC", sans-serif'
       const labelWidth = Math.max(54, c.measureText(label).width + 22)

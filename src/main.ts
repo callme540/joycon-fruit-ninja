@@ -4,14 +4,14 @@ import './style.css'
 const app = document.querySelector<HTMLDivElement>('#app')!
 
 app.innerHTML = `
-  <main class="fullscreen-game" id="arena" aria-label="水果忍者全螢幕遊戲區">
+  <main class="fullscreen-game home-screen" id="arena" aria-label="防災小英雄遊戲區">
     <video class="camera-background" id="camera" autoplay playsinline muted aria-label="鏡頭背景與手部追蹤畫面"></video>
     <div class="camera-shade"></div>
     <canvas id="game" aria-label="水果忍者遊戲畫面"></canvas>
     <div class="crosshair" id="crosshair"><span></span></div>
 
     <header class="hud-top">
-      <a class="hud-brand" href="#" aria-label="防災忍者首頁"><span>✦</span> SAFE NINJA</a>
+      <a class="hud-brand" href="#" aria-label="防災小英雄首頁"><span>✦</span> 防災小英雄</a>
       <div class="hud-stats">
         <div><small>分數</small><strong id="score">000</strong></div>
         <div><small>最高</small><strong id="best">000</strong></div>
@@ -36,17 +36,16 @@ app.innerHTML = `
 
     <div class="overlay" id="overlay">
       <div class="overlay-card">
-        <div class="overlay-icon" id="overlayIcon">🍉</div>
+        <div class="overlay-icon" id="overlayIcon">🧭</div>
         <div class="overlay-kicker" id="overlayKicker">DISASTER PREP · MATH</div>
-        <h1 id="overlayTitle">防災忍者出任務！</h1>
-        <p id="overlayText">選擇遊戲模式，再啟用鏡頭。伸出食指移動準心，用揮動手指進行挑戰。</p>
+        <h1 id="overlayTitle">防災小英雄</h1>
+        <p id="overlayText">選擇挑戰模式，按下開始後才會啟動鏡頭。伸出食指揮動，完成防災任務！</p>
         <div class="mode-picker" role="group" aria-label="選擇遊戲模式">
           <button class="mode-choice selected" id="modeLevels" aria-pressed="true"><strong>關卡模式</strong><span>10 關情境數學，逐關提升速度</span></button>
           <button class="mode-choice" id="modeEndless" aria-pressed="false"><strong>無盡模式</strong><span>切防災物品加分，避開一般物品</span></button>
         </div>
-        <button class="connect-button overlay-camera-button" id="overlayCamera">啟用鏡頭</button>
-        <button class="start-button" id="start" disabled><span>開始遊戲</span><b>→</b></button>
-        <div class="overlay-foot">影像在本機辨識 · 也可使用滑鼠或觸控</div>
+        <button class="start-button" id="start"><span>開始關卡模式</span><b>→</b></button>
+        <div class="overlay-foot">按開始後會詢問鏡頭權限 · 影像在本機辨識</div>
       </div>
     </div>
     <div class="combo" id="combo"></div>
@@ -71,7 +70,6 @@ new Game({
   status: document.querySelector<HTMLSpanElement>('#controllerStatus')!,
   statusDot: document.querySelector<HTMLElement>('#statusDot')!,
   connectButton: document.querySelector<HTMLButtonElement>('#connect')!,
-  overlayCameraButton: document.querySelector<HTMLButtonElement>('#overlayCamera')!,
   camera: document.querySelector<HTMLVideoElement>('#camera')!,
   sceneLabel: document.querySelector<HTMLDivElement>('#sceneLabel')!,
   questionText: document.querySelector<HTMLParagraphElement>('#questionText')!,
