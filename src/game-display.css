@@ -59,3 +59,26 @@
 .cartoon-title::before{content:"✦";left:-.65em;top:24%;transform:rotate(-14deg)}
 .cartoon-title::after{content:"✧";right:-.65em;bottom:20%;transform:rotate(15deg)}
 @media(max-width:680px){.home-screen .overlay-card h1.cartoon-title{font-size:clamp(34px,9vw,54px);margin:8px 0 12px;padding:3px 7px 7px}}
+.education-nav{display:flex;justify-content:center;gap:12px;margin:18px 0 0;flex-wrap:wrap}
+.education-nav button,.education-dialog button{font:800 18px "Microsoft JhengHei",sans-serif;cursor:pointer;color:#26325c}
+.education-nav button{padding:10px 22px;border:3px solid white;border-radius:18px;background:#bceeff;box-shadow:0 4px 0 #75bad5}
+.education-nav button:nth-child(2){background:#e4d8ff;box-shadow:0 4px 0 #ad98db}
+.education-dialog{width:min(850px,calc(100vw - 24px));max-height:90dvh;overflow:auto;padding:0;border:4px solid #fffdf3;border-radius:28px;background:linear-gradient(145deg,#fffbea,#fff0c3);color:#26325c;box-shadow:0 8px 0 #e8ad48,0 18px 60px #17294566}
+.education-dialog::backdrop{background:rgba(19,30,49,.72)}
+.education-inner{position:relative;padding:clamp(16px,3vw,32px);font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif}
+.education-inner h2{font-size:clamp(28px,4vw,44px);margin:0 40px 18px 0;font-weight:900}
+.education-close{position:absolute;top:12px;right:14px;width:40px;height:40px;border:2px solid white;border-radius:14px;background:#ffd3a7;font-size:26px!important}
+.education-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.education-tabs button,.education-back{padding:8px 14px;border:2px solid white;border-radius:14px;background:#dff6ff}
+.education-tabs button[aria-pressed="true"]{background:#b6e957;box-shadow:0 3px 0 #78ab35}
+.education-lesson{display:flex;align-items:flex-start;gap:clamp(12px,2vw,24px);padding:clamp(12px,2vw,22px);border:3px solid white;border-radius:22px;background:#e0f4ff}
+.education-lesson img{width:clamp(76px,18vw,160px);border:3px solid white;border-radius:22px}
+.education-lesson h3{margin:0 0 8px;font-size:clamp(22px,3vw,34px)}
+.education-lesson ol,.education-lesson p,.education-sources,.education-inner>p{font-size:clamp(16px,2vw,22px);font-weight:700;line-height:1.65}
+.education-lesson ol{padding-left:1.5em;margin:8px 0}
+.education-tip{padding:8px 12px;border-radius:12px;background:#fff2c1}
+.education-dialog a{color:#334f9e;text-decoration:underline;text-underline-offset:3px;font-weight:800}
+.education-sources li{margin:8px 0}
+.education-back{margin-top:18px;background:#b6e957}
+.education-dialog :focus-visible,.education-nav button:focus-visible{outline:3px solid #7550b7;outline-offset:3px}
+@media(max-width:560px){.education-lesson{display:block}.education-lesson img{width:76px;float:left;margin:0 10px 8px 0}.education-lesson ol{clear:both}.education-nav button,.education-dialog button{font-size:15px}}

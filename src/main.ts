@@ -1,5 +1,6 @@
 import { Game } from './game'
 import { renderGameTitle } from './game-title'
+import { setupDisasterEducation } from './disaster-education'
 import './style.css'
 import './game-display.css'
 
@@ -140,6 +141,7 @@ for (const [id, filename] of [
 }
 
 const guidePage = document.querySelector<HTMLElement>('#guidePage')!
+setupDisasterEducation(baseUrl)
 renderGameTitle(document.querySelector<HTMLHeadingElement>('#overlayTitle')!, '防災小英雄')
 const tutorialPage = document.querySelector<HTMLElement>('#tutorialPage')!
 const modePage = document.querySelector<HTMLElement>('#modePage')!
