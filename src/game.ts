@@ -1,5 +1,6 @@
 import { HandTracker } from './hand-tracker'
 import { safetyBank } from './safety-bank'
+import { renderGameTitle } from './game-title'
 
 type UI = {
   canvas: HTMLCanvasElement; arena: HTMLElement; startButton: HTMLButtonElement
@@ -182,7 +183,7 @@ export class Game {
     this.ui.questionPanel.classList.remove('hidden')
     this.ui.hudHelp.textContent = isLevels ? '食指移動準心・揮動砍正確答案' : '砍防災物品加分・砍一般物品扣心'
     if (!this.handTracker) {
-      this.ui.overlayTitle.textContent = '防災小英雄'
+      renderGameTitle(this.ui.overlayTitle, '防災小英雄')
       this.ui.overlayKicker.textContent = 'DISASTER PREP · MATH'
       this.ui.overlayIcon.textContent = '🧭'
     }
@@ -206,12 +207,12 @@ export class Game {
     if (!this.cameraIsReady()) {
       this.cameraStarting = true
       this.ui.startButton.disabled = true
-      this.ui.overlayTitle.textContent = '正在啟動鏡頭…'
+      renderGameTitle(this.ui.overlayTitle, '正在啟動鏡頭…')
       this.ui.overlayText.textContent = '請在瀏覽器視窗允許鏡頭存取，接著會直接進入遊戲。'
       const ready = await this.enableCamera()
       this.cameraStarting = false
       if (!ready || !this.cameraIsReady()) {
-        this.ui.overlayTitle.textContent = '鏡頭尚未啟用'
+        renderGameTitle(this.ui.overlayTitle, '鏡頭尚未啟用')
         this.ui.overlayText.textContent = `${this.ui.status.textContent} 請允許鏡頭後再試一次。`
         this.ui.startButton.innerHTML = `<span>重試並開始${this.mode === 'levels' ? '關卡' : '無盡'}模式</span><b>↻</b>`
         this.ui.startButton.disabled = false
@@ -265,7 +266,7 @@ export class Game {
     localStorage.setItem('fruit-best', String(best)); this.ui.best.textContent = String(best).padStart(3, '0')
     this.ui.overlayIcon.textContent = this.mode === 'levels' ? '🧭' : '🎒'
     this.ui.overlayKicker.textContent = this.campaignComplete ? 'TRAINING COMPLETE' : this.mode === 'levels' ? `LEVEL ${this.level} · DISASTER MATH` : 'ENDLESS · SUPPLY CHECK'
-    this.ui.overlayTitle.textContent = this.campaignComplete ? '防災訓練全通關！' : this.mode === 'levels' ? '關卡挑戰結束' : '無盡挑戰結束'
+    renderGameTitle(this.ui.overlayTitle, this.campaignComplete ? '防災訓練全通關！' : this.mode === 'levels' ? '關卡挑戰結束' : '無盡挑戰結束')
     this.ui.overlayText.textContent = this.mode === 'endless'
       ? `你切中 ${this.safeHits} 件防災物品，獲得 ${this.score} 分。再挑戰一次？`
       : this.campaignComplete
@@ -542,7 +543,7 @@ export class Game {
     if (this.running) {
       this.running = false
       this.ui.arena.classList.add('home-screen')
-      this.ui.overlayTitle.textContent = '鏡頭已關閉'
+      renderGameTitle(this.ui.overlayTitle, '鏡頭已關閉')
       this.ui.overlayText.textContent = '選擇模式並按開始，即可重新啟用鏡頭。'
       this.ui.startButton.innerHTML = `<span>開始${this.mode === 'levels' ? '關卡' : '無盡'}模式</span><b>→</b>`
       this.ui.overlay.classList.remove('hidden')

@@ -36,3 +36,26 @@
 .campaign-result.new-record{background:#fff0bb;box-shadow:0 5px 0 #e8ad48}
 .campaign-result.new-record>strong{color:#92530e}
 @media(max-width:620px){.fullscreen-game:not(.home-screen) .hud-stats{gap:7px}.fullscreen-game:not(.home-screen) .hud-stats .campaign-clock{display:grid;gap:0}.fullscreen-game:not(.home-screen) .campaign-clock strong{font-size:16px}.campaign-result{padding:10px;gap:6px}}
+.home-screen .overlay-card h1.cartoon-title{
+  position:relative;display:inline-block;margin:12px 0 15px;padding:4px 12px 9px;
+  font-family:"Arial Rounded MT Bold","Microsoft JhengHei","Noto Sans TC",sans-serif;
+  font-size:clamp(42px,6.3vw,72px);font-weight:1000;letter-spacing:0;line-height:1.22;
+  filter:drop-shadow(0 3px 0 #fffdf1) drop-shadow(0 4px 0 #fffdf1);
+}
+.cartoon-title .title-glyph{
+  display:inline-block;color:#ffad39;-webkit-text-stroke:clamp(2px,.45vw,5px) #59365f;
+  paint-order:stroke fill;text-shadow:0 4px 0 #a75142,0 7px 0 #59365f;
+  transform:rotate(-4deg);margin:0 .025em;
+}
+.cartoon-title .title-glyph-1{color:#45c8ee;text-shadow:0 4px 0 #2986c0,0 7px 0 #59365f}
+.cartoon-title .title-glyph-2{color:#ffd454;transform:rotate(3deg);text-shadow:0 4px 0 #dc8b29,0 7px 0 #59365f}
+.cartoon-title .title-glyph-3{color:#ff8c82;transform:rotate(-3deg);text-shadow:0 4px 0 #d45e68,0 7px 0 #59365f}
+.cartoon-title .title-glyph-4{color:#ffb63e;transform:rotate(4deg);text-shadow:0 4px 0 #d98231,0 7px 0 #59365f}
+.cartoon-title .title-glyph-5{color:#ff7864;transform:rotate(-2deg);text-shadow:0 4px 0 #cf4b53,0 7px 0 #59365f}
+.cartoon-title::before,.cartoon-title::after{
+  position:absolute;color:#f4a72e;font-size:.29em;line-height:1;text-shadow:0 2px 0 white;
+  -webkit-text-stroke:1px #b97124;pointer-events:none;
+}
+.cartoon-title::before{content:"✦";left:-.65em;top:24%;transform:rotate(-14deg)}
+.cartoon-title::after{content:"✧";right:-.65em;bottom:20%;transform:rotate(15deg)}
+@media(max-width:680px){.home-screen .overlay-card h1.cartoon-title{font-size:clamp(34px,9vw,54px);margin:8px 0 12px;padding:3px 7px 7px}}
