@@ -18,6 +18,7 @@ app.innerHTML = `
         <div><small>分數</small><strong id="score">000</strong></div>
         <div><small>最高</small><strong id="best">000</strong></div>
         <div class="lives" id="lives" aria-label="剩餘生命">${Array.from({ length: 7 }, () => '<span>♥</span>').join('')}</div>
+        <div id="campaignClock" class="campaign-clock" hidden><small>用時</small><strong id="elapsedTime">00:00.00</strong></div>
       </div>
       <div class="hud-mode" id="modeBadge">關卡模式</div>
       <div class="hud-actions">
@@ -99,6 +100,11 @@ app.innerHTML = `
         </section>
 
         <section class="home-step mode-step" id="modePage" aria-label="選擇遊戲模式" hidden>
+          <section class="campaign-result" id="campaignResult" role="status" hidden>
+            <strong id="recordMessage"></strong>
+            <div><span>本次通關時間</span><b id="finishTime"></b></div>
+            <div><span>最快通關紀錄</span><b id="bestTime"></b></div>
+          </section>
           <div class="mode-picker" role="group" aria-label="選擇遊戲模式">
             <button class="mode-choice selected" id="modeLevels" aria-pressed="true"><strong>🧩 關卡模式</strong><span>情境防災數學，隨關卡逐步加快</span></button>
             <button class="mode-choice" id="modeEndless" aria-pressed="false"><strong>🎒 無盡模式</strong><span>切防災物品加分，漏接或切錯會扣心</span></button>

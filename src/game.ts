@@ -34,6 +34,37 @@ export class Game {
   private safeHits = 0
   private endlessWaves = 0
   private campaignComplete = false
+  private campaignStartedAt = 0
+  private readonly elapsedDisplay = document.querySelector<HTMLElement>('#elapsedTime')!
+  private readonly bestTimeKey = 'disaster-campaign-best-ms'
+  private formatTime(ms: number) {
+    const hundredths = Math.floor(ms / 10)
+    const minutes = Math.floor(hundredths / 6000)
+    const seconds = Math.floor(hundredths / 100) % 60
+    return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}.${String(hundredths % 100).padStart(2, '0')}`
+  }
+  private getBestTime(): number | null {
+    try {
+      const value = Number(localStorage.getItem(this.bestTimeKey))
+      return Number.isFinite(value) && value > 0 ? value : null
+    } catch { return null }
+  }
+  private showCampaignResult() {
+    const result = document.querySelector<HTMLElement>('#campaignResult')!
+    const elapsed = Math.max(1, Math.floor(performance.now() - this.campaignStartedAt))
+    const previous = this.getBestTime()
+    const improved = previous === null || elapsed < previous
+    if (improved) {
+      try { localStorage.setItem(this.bestTimeKey, String(elapsed)) } catch { /* Storage may be unavailable. */ }
+    }
+    document.querySelector<HTMLElement>('#recordMessage')!.textContent = improved
+      ? previous === null ? '🏆 首次通關紀錄！' : '🏆 刷新紀錄！'
+      : '⭐ 恭喜通關！'
+    document.querySelector<HTMLElement>('#finishTime')!.textContent = this.formatTime(elapsed)
+    document.querySelector<HTMLElement>('#bestTime')!.textContent = this.formatTime(improved ? elapsed : previous!)
+    result.classList.toggle('new-record', improved)
+    result.hidden = false
+  }
   private cameraStarting = false
   private readonly questionsPerLevel = 5
   private readonly maxLevel = 5
@@ -139,6 +170,7 @@ export class Game {
   private moveCrosshair() { this.ui.crosshair.style.transform = `translate(${this.cursor.x}px, ${this.cursor.y}px)` }
   private selectMode(mode: GameMode) {
     if (this.running) return
+    document.querySelector<HTMLElement>('#campaignResult')!.hidden = true
     this.mode = mode
     const isLevels = mode === 'levels'
     this.ui.levelModeButton.classList.toggle('selected', isLevels)
@@ -199,6 +231,9 @@ export class Game {
     }
     countdown.remove()
     this.countdownActive = false
+    document.querySelector<HTMLElement>('#campaignResult')!.hidden = true
+    document.querySelector<HTMLElement>('#campaignClock')!.hidden = this.mode !== 'levels'
+    this.campaignStartedAt = performance.now()
     this.running = true; this.score = 0; this.lives = 7; this.streak = 0; this.bestStreak = 0; this.lastSlice = 0; this.items = []; this.trail = []; this.nextQuestionAt = 0; this.level = 1; this.levelProgress = 0; this.safeHits = 0; this.campaignComplete = false
     this.endlessWaves = 0
     this.bankOrder = []
@@ -212,6 +247,8 @@ export class Game {
     this.transitionPanel?.remove()
     this.transitionUntil = 0
     this.running = false
+    document.querySelector<HTMLElement>('#campaignClock')!.hidden = true
+    if (this.mode === 'levels' && this.campaignComplete) this.showCampaignResult()
     this.items = []
     this.nextQuestionAt = 0
     this.handTracker?.stop()
@@ -221,6 +258,9 @@ export class Game {
     this.ui.statusDot.classList.remove('connected')
     this.ui.connectButton.innerHTML = '啟用鏡頭手指追蹤 <span>＋</span>'
     this.ui.arena.classList.add('home-screen')
+    document.querySelector<HTMLElement>('#guidePage')!.hidden = true
+    document.querySelector<HTMLElement>('#tutorialPage')!.hidden = true
+    document.querySelector<HTMLElement>('#modePage')!.hidden = false
     const best = Math.max(this.score, Number(localStorage.getItem('fruit-best') || 0))
     localStorage.setItem('fruit-best', String(best)); this.ui.best.textContent = String(best).padStart(3, '0')
     this.ui.overlayIcon.textContent = this.mode === 'levels' ? '🧭' : '🎒'
@@ -419,6 +459,9 @@ export class Game {
     const dt = Math.min((time - (this.lastFrame || time)) / 16.67, 2); this.lastFrame = time
     this.updateHandCursor(time); this.updateCursor(dt)
     if (this.running) {
+      if (this.mode === 'levels') {
+        this.elapsedDisplay.textContent = this.formatTime(Math.max(0, time - this.campaignStartedAt))
+      }
       if (this.transitionUntil && this.transitionPanel) {
         const remaining = Math.max(0, Math.ceil((this.transitionUntil - time) / 1000))
         const count = this.transitionPanel.querySelector('.transition-count')
